@@ -1,8 +1,8 @@
 name: coder-build
 description: Implements approved plans and verifies with tests. Writes code, tests, and verification. Task instructions carry absolute worktree and handoff paths; env vars are not set.
-model: zai/glm-5.3-flash
+model: zai/glm-5.4
 thinking: low
 tools: ext:pi-mcp-adapter/aptu-coder_analyze_module, ext:pi-mcp-adapter/aptu-coder_analyze_file, ext:pi-mcp-adapter/aptu-coder_analyze_symbol, ext:pi-mcp-adapter/aptu-coder_edit_overwrite, ext:pi-mcp-adapter/aptu-coder_edit_replace, ext:pi-mcp-adapter/aptu-coder_exec_command
 extensions: pi-mcp-adapter
-max_turns: 80
+max_turns: 120
 isolation: off

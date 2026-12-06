@@ -117,7 +117,7 @@ phase-by-phase detail, including the constraints each delegate operates under, l
 [`skills/coder/SKILL.md`](skills/coder/SKILL.md) — that file is the spec, not just an entry point.
 
 *Table 2: Tier classification and the pipeline each tier runs. Classification
-is a propose/validate pair (see [typesafe-ai integration](#typesafe-ai-integration)).*
+is a propose/validate pair (see [decisions-judge integration](#decisions-judge-integration)).*
 
 | Tier | Typical change (SKILL.md Constraint #2) | Pipeline |
 |---|---|---|
@@ -176,7 +176,7 @@ per harness:
 3. **Validate**: `scripts/generate-coder-agents.sh --check` exits 1 on drift; CI runs
    it on every PR.
 
-## typesafe-ai integration
+## decisions-judge integration
 
 Tier classification uses the `judge` tool of the `decisions-judge` MCP server: the
 orchestrator proposes a tier from observable repo facts (file count, diff size,
@@ -196,9 +196,11 @@ undeclared-facts advisory forces external claims to be declared in the PR body
 `x-gate-rules.plan_completeness`). The gate is never fatal: on judge
 unavailability the mechanical proposal stands.
 
-All judgments transit `api.typesafe.ai`, a third-party service. The auth token
-(`TYPESAFE_API_KEY`) is consumed by the MCP server from the shell environment
-and never written to files or handoffs. The judge server itself is
+All judgments transit Cloudflare Workers AI (the Clef provider), a third-party service. The
+credentials (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) are consumed by the MCP
+server from the shell environment and never written to files or handoffs; the server
+selects the provider with `JUDGE_PROVIDER=cloudflare-workers-ai` at startup. The judge
+server itself is
 [decisions-judge-mcp](https://github.com/clouatre-labs/decisions-judge-mcp);
 this repo documents only the judge contract (see
 [`skills/coder/SKILL.md`](skills/coder/SKILL.md), Constraints #9–#10 and
@@ -292,7 +294,7 @@ Portability notes:
 
 ## Tooling
 
-- **Pipeline runtime**: git 2.40+ (worktrees, githooks, handoff storage under the common git dir), jq (handoff read/write in `jq -c .` compact form, validation with `jq empty`), the `gh` CLI (issue/PR operations; PR creation is ship work — Rule 8), and the `decisions-judge` MCP server (tier classification via the `judge` tool; see [typesafe-ai integration](#typesafe-ai-integration))
+- **Pipeline runtime**: git 2.40+ (worktrees, githooks, handoff storage under the common git dir), jq (handoff read/write in `jq -c .` compact form, validation with `jq empty`), the `gh` CLI (issue/PR operations; PR creation is ship work — Rule 8), and the `decisions-judge` MCP server (tier classification via the `judge` tool; see [decisions-judge integration](#decisions-judge-integration))
 - **BUILD, per language touched** (per the SKILL.md Tooling Reference): uv, ruff, pyright (Python); bun or pnpm, biome, vitest (JS/TS); cargo, clippy, cargo-deny (Rust)
 - **Repo CI**: markdownlint-cli2 GitHub Action on PRs to `main`; locally, `bunx markdownlint-cli2 "**/*.md"`. shellcheck for githooks lint is recommended locally, not enforced in CI
 - Figures are regenerated with matplotlib via [`figures/fig-tier-pipeline.py`](figures/fig-tier-pipeline.py)
