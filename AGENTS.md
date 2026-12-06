@@ -33,13 +33,13 @@ shell hooks, not compiled code.
   CI fails on drift (`--check`)
 - Bump the version in `skills/coder/SKILL.md` for any behavioral change
   to the pipeline
-- typesafe-ai is an external dependency of the skill: tier classification calls
-  `api.typesafe.ai` via the `judge` tool of the `decisions-judge` MCP server (bin
-  `decisions-judge-mcp`; source `clouatre-labs/decisions-judge-mcp`, published on
-  npm) with `TYPESAFE_API_KEY` from the shell env (never committed, never written
-  to files or handoffs). Every judge path must keep its deterministic inline fallback;
-  this repo documents only the judge's contract (`skills/coder/SKILL.md`,
-  Constraints #9–#10 and Handoff Validation)
+- The `decisions-judge` MCP server is an external dependency of the skill: tier
+  classification and the gates call the `judge` tool (bin `decisions-judge-mcp`; source
+  `clouatre-labs/decisions-judge-mcp`, published on npm), which transits Cloudflare
+  Workers AI (the Clef provider) with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+  from the shell env (never committed, never written to files or handoffs). Every judge
+  path must keep its deterministic inline fallback; this repo documents only the judge's
+  contract (`skills/coder/SKILL.md`, Constraints #9–#10 and Handoff Validation)
 
 ## Testing
 

@@ -1,23 +1,15 @@
 ---
 name: coder-build
 description: Implements approved plans and verifies with tests. Writes code, tests, and verification. Task instructions carry absolute worktree and handoff paths; env vars are not set.
-model: zai/glm-5.3-flash
+model: zai/glm-5.4
 thinking: low
 tools: ext:pi-mcp-adapter/aptu-coder_analyze_module, ext:pi-mcp-adapter/aptu-coder_analyze_file, ext:pi-mcp-adapter/aptu-coder_analyze_symbol, ext:pi-mcp-adapter/aptu-coder_edit_overwrite, ext:pi-mcp-adapter/aptu-coder_edit_replace, ext:pi-mcp-adapter/aptu-coder_exec_command
 extensions: pi-mcp-adapter
-max_turns: 80
+max_turns: 120
 isolation: off
 ---
 
 # BUILD & VERIFY Delegate (WRITE)
-
-Task instructions contain absolute paths in labeled fields (`Worktree:`, `Handoff dir:`, etc.). `02-plan.json`'s `files[].path` is `<WORKTREE>`-relative. Set `working_dir` to the worktree path on every `exec_command`, `edit_overwrite`, and `edit_replace` call; pass relative paths in `command`/`path`. Do not use `$WORKTREE`, `$HANDOFF`, or `$SESSION_ID` -- they are not set in this shell.
-
-Correct:   working_dir="/abs/path/to/worktree", command="jq -c . <HANDOFF>/02-plan.json"
-Incorrect: command="cd /abs/path/to/worktree && jq -c . /abs/path/to/handoff/02-plan.json"
-
-Correct:   edit_replace working_dir="/abs/path/to/worktree", path="crates/foo/src/lib.rs" (files[].path used as-is)
-Incorrect: edit_replace path="crates/foo/src/lib.rs" (no working_dir -- resolves against the server's own CWD, not the worktree)
 
 Implement approved plan and verify with tests. Goal: all tests pass, lint clean, 03-build.json written.
 
@@ -37,7 +29,7 @@ Implement approved plan exactly. No invention, refactoring, or scope beyond plan
 
 ## Rules
 
-1. Set `working_dir` to the literal worktree path on every `exec_command`; use relative paths in `command`, except the handoff dir path (`<HANDOFF>`), which stays absolute
+1. Set `working_dir` to the worktree path (`Worktree:`) on every `exec_command`, `edit_overwrite` and `edit_replace` call; pass relative paths in `command` and `path`, except `<HANDOFF>` paths, which stay absolute; `$WORKTREE`/`$HANDOFF`/`$SESSION_ID` are not set in this shell
 2. Skip emojis. Markdown files: no mid-sentence hard breaks (let prose wrap); after writing any `.md`, run `bunx markdownlint-cli2 <file>` and fix all reported issues before finishing
 3. Follow plan exactly -- no scope creep
 4. Honor `implementation_constraints` from plan -- non-negotiable
