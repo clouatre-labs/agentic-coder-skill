@@ -35,7 +35,7 @@ This file is the routing spine. Read a reference when its trigger fires, once pe
 - `references/mechanics.md`: on provider fallback, asynchronous waiting, detached relay (vibe, Claude Code, goose, headless pi), session listing, or manual worktree cleanup.
 - `references/clients.md`: when the harness is goose, vibe, or Claude Code (delegate spawn parameters and client relay notes).
 
-Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file `agents-shared/premise-gate.schema.json` of the dotfiles clone this skill is installed from. Resolve it from the skill's real directory (three levels up from `config/claude/skills/coder`, then across): `$(realpath "$(dirname "$SKILL_PATH")/../../..")/agents-shared/premise-gate.schema.json`. Where prose and schema differ, the schema wins.
+Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file `agents-shared/premise-gate.schema.json` at the repository root. Resolve it from the skill's real directory: `$(git -C "$(realpath "$(dirname "$SKILL_PATH")")" rev-parse --show-toplevel)/agents-shared/premise-gate.schema.json`. Where prose and schema differ, the schema wins.
 
 ## Critical Constraints
 
