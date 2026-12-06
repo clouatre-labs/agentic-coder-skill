@@ -1,6 +1,6 @@
 # Gates and plan schema (medium and complex tiers)
 
-Loaded from `SKILL.md`. Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), resolved from the skill's real directory as `$(realpath "$(dirname "$SKILL_PATH")/../../..")/agents-shared/premise-gate.schema.json`; every gate logs to the same jsonl as SKILL.md Constraint #10 (`${CODER_LOG_DIR:-$HOME/.local/state/var/coder-log}/$(hostname -s).jsonl`) and never blocks on logging failures. The log line is mandatory on fallback too. Every judge call is a `{state, questions}` envelope: `questions` is a map of question-name to spec objects, never an array; an envelope validation failure is a mechanical retry with the shape fixed. Questions are asked predicate-positive per `x-gate-rules.polarity`.
+Loaded from `SKILL.md`. Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), resolved from the skill's real directory as `$(git -C "$(realpath "$(dirname "$SKILL_PATH")")" rev-parse --show-toplevel)/agents-shared/premise-gate.schema.json`; every gate logs to the same jsonl as SKILL.md Constraint #10 (`${CODER_LOG_DIR:-$HOME/.local/state/var/coder-log}/$(hostname -s).jsonl`) and never blocks on logging failures. The log line is mandatory on fallback too. Every judge call is a `{state, questions}` envelope: `questions` is a map of question-name to spec objects, never an array; an envelope validation failure is a mechanical retry with the shape fixed. Questions are asked predicate-positive per `x-gate-rules.polarity`.
 
 ## Plan file (`02-plan.json`)
 
