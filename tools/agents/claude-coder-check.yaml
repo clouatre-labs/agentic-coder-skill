@@ -3,4 +3,4 @@ description: Validates implementation matches plan requirements. Security gate a
 model: sonnet
 effort: medium
 maxTurns: 40
-tools: ["mcp__brave__brave_web_search", "mcp__aptu-coder__analyze_module", "mcp__aptu-coder__analyze_file", "mcp__aptu-coder__exec_command", "mcp__aptu-coder__edit_overwrite"]
+tools: ["mcp__brave__brave_web_search", "Read", "Grep", "Glob", "Bash", "Write"]

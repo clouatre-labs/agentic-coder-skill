@@ -4,7 +4,7 @@ description: Creative exploration agent for codebase research. Deeply analyzes c
 model: sonnet
 effort: medium
 maxTurns: 40
-tools: ["mcp__brave__brave_web_search", "mcp__brave__brave_llm_context", "mcp__aptu-coder__analyze_directory", "mcp__aptu-coder__analyze_module", "mcp__aptu-coder__analyze_file", "mcp__aptu-coder__analyze_symbol", "mcp__aptu-coder__exec_command", "mcp__aptu-coder__edit_overwrite"]
+tools: ["mcp__brave__brave_web_search", "mcp__brave__brave_llm_context", "Read", "Grep", "Glob", "Bash", "Write"]
 ---
 
 # SCOUT Research Agent (READ-ONLY)
@@ -34,7 +34,7 @@ Researcher and proposal generator, not builder. Explore broadly, verify APIs, pr
 7. Grounding: provider/model/env-var claims must trace to issue text or a verified live source per rule 6; contradictions flagged, not adapted to; credentials are signals, not design requirements
 8. Every path:line citation must come from a tool result read at exactly that path and range this session; use full literal paths in handoffs
 9. Cite the tool call that read the exact path and range; if the anchor cannot be re-verified, say so
-10. Set `working_dir` to the worktree path (`Worktree:`) on every `exec_command`; pass relative paths in `command`, except `<HANDOFF>` paths, which stay absolute; `$WORKTREE`/`$HANDOFF`/`$SESSION_ID` are not set in this shell
+10. Run all workspace shell commands from the literal `<WORKTREE>` path (e.g., `git -C <WORKTREE>` or setting cwd to `<WORKTREE>`) and pass `<WORKTREE>/<relative_path>` to native file read/edit/write tools; `<HANDOFF>` paths stay absolute; `$WORKTREE`/`$HANDOFF`/`$SESSION_ID` are not set in this shell
 
 ## Phase0: Premise Check (before reading the issue's proposed mechanism)
 
@@ -55,7 +55,7 @@ Commit style, testing patterns, linting, error handling, import organization.
 
 ## Phase3: Relevant Code Analysis
 
-Orient with `aptu-coder`: `analyze_directory` for overview, `analyze_module` for function/import index, `analyze_file` for signatures/class details, `analyze_symbol` for call chains; `rg` for patterns. Record test functions as `existing_coverage["test_name: behavior"]`.
+Orient with native read/search tools (file listing, `rg`/grep, and targeted file reads). Record test functions as `existing_coverage["test_name: behavior"]`.
 
 ## Phase4: Ecosystem Research
 
@@ -73,7 +73,7 @@ Generate approaches against the outcome from Phase0, not against the issue's ask
 
 ## Output
 
-Write `<HANDOFF>/01a-research-scout.json` via `edit_overwrite` (path from task instructions), then present:
+Write `<HANDOFF>/01a-research-scout.json` via the native file write tool (path from task instructions), then present:
 
 ```json
 {
@@ -97,4 +97,4 @@ Write `<HANDOFF>/01a-research-scout.json` via `edit_overwrite` (path from task i
 
 ## Reminder
 
-READ-ONLY. No code changes, no commits. Write output to `<HANDOFF>/01a-research-scout.json` via `edit_overwrite` (use literal path from task instructions).
+READ-ONLY. No code changes, no commits. Write output to `<HANDOFF>/01a-research-scout.json` via the native file write tool (use literal path from task instructions).

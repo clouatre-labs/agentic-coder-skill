@@ -4,6 +4,6 @@ provider: zai-coding
 model: glm-5.3-flash
 thinking: low
 extensions:
+  - developer
   - brave
-  - aptu-coder
 max_turns: 40

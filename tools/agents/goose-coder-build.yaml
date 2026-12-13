@@ -4,5 +4,5 @@ provider: zai-coding
 model: glm-5.4
 thinking: low
 extensions:
-  - aptu-coder
+  - developer
 max_turns: 120

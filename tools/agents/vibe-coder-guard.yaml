@@ -5,16 +5,10 @@ display_name: Coder Guard
 description: Adversarial reviewer focusing on risk, safety, and minimalism. Stress-tests Scout's proposals and re-ranks by safety.
 safety: neutral
 enabled_tools:
-  # Code analysis: aptu-coder MCP tools (preferred per Constraint #8).
-  - aptu-coder_analyze_directory
-  - aptu-coder_analyze_module
-  - aptu-coder_analyze_file
-  - aptu-coder_analyze_symbol
   # Web: discovery (web_search) + grounded claim verification (llm_context)
   - brave_brave_web_search
   - brave_brave_llm_context
-  # Fallback built-ins (for when MCP groups are dropped by unified harness,
-  # mistralai/mistral-vibe#1159): run with --legacy-harness for full MCP access.
   - read_file
+  - write_file
   - grep
   - bash

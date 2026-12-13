@@ -50,7 +50,7 @@ Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file
 5. **Handoff missing = fatal** - STOP and report
 6. **Correctness verdicts belong to delegates** - never assess whether code, tests, or diffs are correct
 7. **Provider errors** - follow the Retry Policy's provider fallback; the model stays fixed and the work stays delegated
-8. **Code analysis tools** - research and code-analysis delegates use `aptu-coder`; the goose extension rule and per-client exceptions are in `references/clients.md`. The native `analyze` tool is never used. For aptu-coder `analyze_*`/`edit_*`, pass absolute paths or run `analyze_directory` first; never guess a file path.
+8. **Code analysis tools** - research and code-analysis delegates use each harness's native read/search/shell tools (see `references/clients.md`); the goose native `analyze` platform extension is not used.
 9. **Third-party transit** - Coder pipeline judgments (tier classification via the `judge` tool) transit Cloudflare Workers AI (the Clef provider), a third-party service. The credentials are inherited via the shell env; never write them to files or handoffs.
 10. **Tier classification via propose/validate** - Constants and rules normative in `x-gate-rules.tier_escalation`. Requires the `judge` tool from the `decisions-judge` MCP server (bin `decisions-judge-mcp`; source at https://github.com/clouatre-labs/decisions-judge-mcp). The orchestrator **proposes** a tier per issue from observable repo facts (file count, diff size via `git diff --stat`, docs-vs-code) -- a deterministic lookup against Constraint #2, no LLM call. One judge call per session then **validates** all proposals (one `tier_<issue>` question per issue, criteria mirroring those definitions verbatim, incl. the 50-line rule):
 
@@ -70,12 +70,12 @@ Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file
 ## Rules (All Phases)
 
 1. Skip emojis in code, commits, PRs, docs, and responses; lead with summary, use bullets, facts only
-2. Use `gh` CLI for GitHub operations -- `gh issue view` / `gh pr list` / `gh api`; `exec_command` has full authenticated shell. Never brave for github.com. For external content, prefer direct URL fetch, REST API, or WebMCP when the site exposes one; use brave for live web data not reachable via a structured interface. Pass this rule to every delegate.
+2. Use `gh` CLI for GitHub operations -- `gh issue view` / `gh pr list` / `gh api`; the native shell tool has full authenticated shell. Never brave for github.com. For external content, prefer direct URL fetch, REST API, or WebMCP when the site exposes one; use brave for live web data not reachable via a structured interface. Pass this rule to every delegate.
 3. Minimal gates - stop for decisions, auto-proceed for execution. After classifying issues, start the tier's path immediately, without a summary-and-ask round trip.
 4. Code analysis tools - see Constraint #8. Pass this constraint to every delegate you spawn.
-5. Write file content with `edit_overwrite` or `edit_replace`; shell heredocs and `exec_command` are for commands only
+5. Write file content with native file write/edit tools; shell commands and heredocs are for commands only
 6. **PR creation is ship work** - the orchestrator runs `gh pr create` only in the Ship step; complex tiers route commit+PR through CHECK.
-7. The orchestrator rewrites `00-progress.json` via `edit_overwrite` at every phase transition, before spawning any delegate, and at the simple-tier inline checkpoints (BUILD start, after inline implementation, before ship), then validates with `jq empty`. Phase keys come verbatim from the schema below; delegates never read or write the file.
+7. The orchestrator rewrites `00-progress.json` via the native file write tool at every phase transition, before spawning any delegate, and at the simple-tier inline checkpoints (BUILD start, after inline implementation, before ship), then validates with `jq empty`. Phase keys come verbatim from the schema below; delegates never read or write the file.
 8. **PR body sections** - the body carries a "Deviation from issue" section (restated outcome, chosen approach, why it beats the ask) when the premise gate recorded `diverges` (verify with `jq -r '.premise.need.verdict'` on the scout handoff), and an "External facts" section when the plan-completeness telemetry recorded `undeclared_facts_warning: true`. The orchestrator verifies both at the medium-tier Ship step; CHECK enforces both on complex tier.
 
 ## Retry Policy
@@ -125,7 +125,7 @@ The orchestrator is stateless: all pipeline state lives in `00-progress.json`, n
 
 The successor is always brand-new with fresh context: never resume the predecessor's session (`--session`/`--fork`). Circuit breakers use discrete state only, never `next_step` text (LLM prose is not byte-stable): (a) a successor pointed at a phase already `done` in `phases` halts and reports; (b) `relay_count` > 30 trips and asks the user. Per-generation `relay-*.log` files make a stuck loop diagnosable. Compaction is a safety net only.
 
-Canonical schema (handoff conventions: JSON via `edit_overwrite` never shell heredocs, `jq empty` validation after write, compact `jq -c .`, single author = orchestrator; phase status vocabulary `pending|in_progress|done`):
+Canonical schema (handoff conventions: JSON via the native file write tool never shell heredocs, `jq empty` validation after write, compact `jq -c .`, single author = orchestrator; phase status vocabulary `pending|in_progress|done`):
 
 ```json
 {"session_id": "<id>", "tier": "simple|medium|complex", "phases": {"SETUP": "pending", "RESEARCH": "pending", "PLAN": "pending", "BUILD": "pending", "CHECK": "pending", "PR_REVIEW": "pending"}, "decisions": [], "open_questions": [], "next_step": "<exact next action>", "relay_count": 0, "relay_ready": false, "worktree": "<WORKTREE>"}
@@ -219,7 +219,7 @@ Produce the structured plan (`02-plan.json`; schema and field rules in `referenc
 
 **Actions:** read `references/gates.md` (Plan file) and apply its schema and field rules: file paths and line ranges from the research handoffs, 5-10 implementation steps, risks/edge cases, stripped `implementation_constraints`, consolidated `test_behaviors`, `commit_message` set first, then `branch` per the Branch derivation rule and `git checkout -B <branch>` in the worktree, curated `external_facts`. Top-level keys: `session_id`, `worktree`, `branch`, `overview`, `files`, `visual`, `steps`, `implementation_constraints`, `test_strategy`, `risks`, `external_facts`, `tooling`, `complexity`, `line_budget`, `commit_message`, `recommended_approach`.
 
-Write `$HANDOFF/02-plan.json` via `edit_overwrite` (literal path), compact (`| jq -c .`), then run `jq empty $HANDOFF/02-plan.json`; non-zero exit means fix and rewrite before proceeding. Per Handoff Validation, check `overview` (jq -r), `test_strategy` (jq -c), `recommended_approach` (jq -r), `external_facts` (jq -c).
+Write `$HANDOFF/02-plan.json` via the native file write tool (literal path), compact (`| jq -c .`), then run `jq empty $HANDOFF/02-plan.json`; non-zero exit means fix and rewrite before proceeding. Per Handoff Validation, check `overview` (jq -r), `test_strategy` (jq -c), `recommended_approach` (jq -r), `external_facts` (jq -c).
 
 **Plan-completeness gate** (after the `jq empty` check, before BUILD; medium and complex tiers; the simple tier plans inline and skips it): read `references/gates.md` (Plan-completeness gate) and run the jq proposal plus the single judge call it specifies, applying its stop rules. BUILD never spawns while `gate_decision` is `rework`; the undeclared-facts advisory can require Rule 8's "External facts" section.
 
