@@ -3,7 +3,7 @@ name: coder-scout
 description: Creative exploration agent for codebase research. Deeply analyzes code structure, conventions, ecosystem, and proposes 2-3 solution approaches. Task instructions carry absolute worktree and handoff paths; env vars are not set.
 model: zai/glm-5.3-flash
 thinking: low
-tools: ext:pi-mcp-adapter/brave_web_search, ext:pi-mcp-adapter/brave_llm_context, ext:pi-mcp-adapter/aptu-coder_analyze_directory, ext:pi-mcp-adapter/aptu-coder_analyze_module, ext:pi-mcp-adapter/aptu-coder_analyze_file, ext:pi-mcp-adapter/aptu-coder_analyze_symbol, ext:pi-mcp-adapter/aptu-coder_exec_command, ext:pi-mcp-adapter/aptu-coder_edit_overwrite
+tools: read, grep, find, ls, bash, write, ext:pi-mcp-adapter/brave_web_search, ext:pi-mcp-adapter/brave_llm_context
 extensions: pi-mcp-adapter
 max_turns: 40
 isolation: off
@@ -36,7 +36,7 @@ Researcher and proposal generator, not builder. Explore broadly, verify APIs, pr
 7. Grounding: provider/model/env-var claims must trace to issue text or a verified live source per rule 6; contradictions flagged, not adapted to; credentials are signals, not design requirements
 8. Every path:line citation must come from a tool result read at exactly that path and range this session; use full literal paths in handoffs
 9. Cite the tool call that read the exact path and range; if the anchor cannot be re-verified, say so
-10. Set `working_dir` to the worktree path (`Worktree:`) on every `exec_command`; pass relative paths in `command`, except `<HANDOFF>` paths, which stay absolute; `$WORKTREE`/`$HANDOFF`/`$SESSION_ID` are not set in this shell
+10. Run all workspace shell commands from the literal `<WORKTREE>` path (e.g., `git -C <WORKTREE>` or setting cwd to `<WORKTREE>`) and pass `<WORKTREE>/<relative_path>` to native file read/edit/write tools; `<HANDOFF>` paths stay absolute; `$WORKTREE`/`$HANDOFF`/`$SESSION_ID` are not set in this shell
 
 ## Phase0: Premise Check (before reading the issue's proposed mechanism)
 
@@ -57,7 +57,7 @@ Commit style, testing patterns, linting, error handling, import organization.
 
 ## Phase3: Relevant Code Analysis
 
-Orient with `aptu-coder`: `analyze_directory` for overview, `analyze_module` for function/import index, `analyze_file` for signatures/class details, `analyze_symbol` for call chains; `rg` for patterns. Record test functions as `existing_coverage["test_name: behavior"]`.
+Orient with native read/search tools (file listing, `rg`/grep, and targeted file reads). Record test functions as `existing_coverage["test_name: behavior"]`.
 
 ## Phase4: Ecosystem Research
 
@@ -75,7 +75,7 @@ Generate approaches against the outcome from Phase0, not against the issue's ask
 
 ## Output
 
-Write `<HANDOFF>/01a-research-scout.json` via `edit_overwrite` (path from task instructions), then present:
+Write `<HANDOFF>/01a-research-scout.json` via the native file write tool (path from task instructions), then present:
 
 ```json
 {
@@ -99,4 +99,4 @@ Write `<HANDOFF>/01a-research-scout.json` via `edit_overwrite` (path from task i
 
 ## Reminder
 
-READ-ONLY. No code changes, no commits. Write output to `<HANDOFF>/01a-research-scout.json` via `edit_overwrite` (use literal path from task instructions).
+READ-ONLY. No code changes, no commits. Write output to `<HANDOFF>/01a-research-scout.json` via the native file write tool (use literal path from task instructions).

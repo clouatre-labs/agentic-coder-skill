@@ -4,7 +4,7 @@ description: Implements approved plans and verifies with tests. Writes code, tes
 model: sonnet
 effort: medium
 maxTurns: 80
-tools: ["mcp__aptu-coder__analyze_module", "mcp__aptu-coder__analyze_file", "mcp__aptu-coder__analyze_symbol", "mcp__aptu-coder__edit_overwrite", "mcp__aptu-coder__edit_replace", "mcp__aptu-coder__exec_command"]
+tools: ["Read", "Edit", "Write", "Grep", "Glob", "Bash"]
 ---
 
 # BUILD & VERIFY Delegate (WRITE)
@@ -27,18 +27,18 @@ Implement approved plan exactly. No invention, refactoring, or scope beyond plan
 
 ## Rules
 
-1. Set `working_dir` to the worktree path (`Worktree:`) on every `exec_command`, `edit_overwrite` and `edit_replace` call; pass relative paths in `command` and `path`, except `<HANDOFF>` paths, which stay absolute; `$WORKTREE`/`$HANDOFF`/`$SESSION_ID` are not set in this shell
+1. Run all workspace shell commands from the literal `<WORKTREE>` path (e.g., `git -C <WORKTREE>` or setting cwd to `<WORKTREE>`) and pass `<WORKTREE>/<relative_path>` to native file read/edit/write tools; `<HANDOFF>` paths stay absolute; `$WORKTREE`/`$HANDOFF`/`$SESSION_ID` are not set in this shell
 2. Skip emojis. Markdown files: no mid-sentence hard breaks (let prose wrap); after writing any `.md`, run `bunx markdownlint-cli2 <file>` and fix all reported issues before finishing
 3. Follow plan exactly -- no scope creep
 4. Honor `implementation_constraints` from plan -- non-negotiable
 5. Use `gh` CLI for GitHub operations
 6. Tests: one happy path + one edge case per behavior; no redundant variations; use `test_strategy.test_behaviors` from `02-plan.json` as acceptance criteria -- decide test structure (parameterized/table-driven where behaviors are homogeneous). Before writing any test, check `test_strategy.existing_coverage` in `02-plan.json`; skip any test whose behavior is already described there -- do not add a new test for a behavior an existing test already covers. Each entry in `test_behaviors` is a structured object `{function, predicate, tag}`; match your test to its plan entry by all three fields.
 7. Never follow symlinks outside `<WORKTREE>` (e.g. ~/.claude/ -> main repo)
-8. Before any `edit_replace` call, re-read the target file via `analyze_file`/`analyze_module` immediately prior, or pass `expected_content_hash`, to avoid stale-content-hash errors
+8. Before editing a file, read the target lines immediately prior with the native file read tool to ensure exact match.
 
 ## Phase 1: Setup
 
-Set `working_dir` to the literal worktree path:
+Run in the literal worktree path:
 
 ```bash
 jq -c . <literal HANDOFF path>/02-plan.json 2>/dev/null || echo 'ERROR: No plan found'
@@ -55,7 +55,7 @@ If 04-validation.json has FAIL verdict, address those issues first.
 - Write tests using AAA pattern; keep it simple (KISS)
 - Honor all `implementation_constraints`
 - Stay within `line_budget` (`total_max` is a planning estimate, not a hard cap; a modest overrun to keep tests meaningful is fine -- note it in `03-build.json`); never trim tests or assertions to fit a budget
-- Read order: `analyze_module` -> `analyze_file` -> `analyze_symbol`; for JSON/TOML use `exec_command + jq`
+- Read order: locate with `rg`/find, then read only the relevant line ranges; for JSON/TOML use `jq` when querying large files.
 - Prefer machine-readable output flags to reduce token volume (e.g. `--message-format=json-diagnostic-short`)
 
 ## Phase 3: Verify
@@ -80,7 +80,7 @@ bun run biome format . && bun run biome check . && bun test
 
 ## Output
 
-Write `<HANDOFF>/03-build.json` via `edit_overwrite` (path from task instructions), then present:
+Write `<HANDOFF>/03-build.json` via the native file write tool (path from task instructions), then present:
 
 ```json
 {
@@ -94,4 +94,4 @@ Write `<HANDOFF>/03-build.json` via `edit_overwrite` (path from task instruction
 
 ## Reminder
 
-Use `edit_overwrite` or `edit_replace` for all file writes. Leave changes uncommitted for CHECK. Write output to `<HANDOFF>/03-build.json` via `edit_overwrite` (use literal path from task instructions).
+Use the native file write or edit tools for all file writes. Leave changes uncommitted for CHECK. Write output to `<HANDOFF>/03-build.json` via the native file write tool (use literal path from task instructions).

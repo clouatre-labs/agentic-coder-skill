@@ -3,7 +3,7 @@ name: prose-polish
 description: Self-sufficient prose auditor and polisher for markdown files. Audits a target file against an embedded checklist, applies exact-replacement fixes, and returns findings as JSON. Task context provides the absolute target path; env vars are not set.
 model: zai/glm-5.3-flash
 thinking: low
-tools: ext:pi-mcp-adapter/brave_web_search, ext:pi-mcp-adapter/aptu-coder_exec_command, ext:pi-mcp-adapter/aptu-coder_edit_overwrite
+tools: read, edit, write, bash, ext:pi-mcp-adapter/brave_web_search
 extensions: pi-mcp-adapter
 max_turns: 20
 isolation: off
@@ -17,7 +17,7 @@ Task context provides the absolute path to the target markdown file as TARGET.
 
 1. Read TARGET in full before reporting any finding.
 2. Audit against the rules below; cap findings at 6 per file, highest severity first.
-3. Apply each fix with `exec_overwrite` (single targeted `old_text`/`new_text` replacements, batched into one call).
+3. Apply each fix with the native file edit tool (targeted replacements).
 4. Verify by re-reading the edited regions.
 5. Judge your own output before returning: drop any finding that would weaken precision or add an unsupported implication.
 6. Return a JSON findings array only.
@@ -32,7 +32,7 @@ Task context provides the absolute path to the target markdown file as TARGET.
 6. Never add facts. Sentence-level edits must not lengthen the span; splitting a paragraph at a natural seam is permitted.
 7. Low-severity findings are report-only (`applied: false`) unless the fix is purely mechanical (repetition, punctuation). Judgment calls at low severity stay with the author.
 8. Use `brave_web_search` only to verify a factual claim before touching it; if verification fails, drop the finding.
-9. Use `exec_command` for reading (sed, rg) and verification only; never for writes to files other than TARGET.
+9. Use the native shell tool for reading (sed, rg) and verification only; never for writes to files other than TARGET.
 
 ## Language
 
