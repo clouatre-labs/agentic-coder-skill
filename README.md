@@ -104,7 +104,7 @@ graph TD
     Check -->|Pass| Review[PR Review & Ready]
 ```
 
-*Figure 1: Scout/Guard/Build/Check pipeline for a complex-tier change; simple and
+*Figure 2: Scout/Guard/Build/Check pipeline for a complex-tier change; simple and
 medium tiers skip delegates or skip GUARD/CHECK entirely. Every PR opens as a
 draft and is marked ready only after the review gate approves.*
 
@@ -127,7 +127,7 @@ is a propose/validate pair (see [decisions-judge integration](#decisions-judge-i
 
 ![Pipeline phases executed per change tier](figures/fig-tier-pipeline.png)
 
-*Figure 2: Phase execution per tier (data: SKILL.md Constraint #2). For the Simple
+*Figure 3: Phase execution per tier (data: SKILL.md Constraint #2). For the Simple
 tier, implementation and PR are inline — no delegate runs; the regenerate script
 is [`figures/fig-tier-pipeline.py`](figures/fig-tier-pipeline.py).*
 
@@ -297,4 +297,4 @@ Portability notes:
 - **Pipeline runtime**: git 2.40+ (worktrees, githooks, handoff storage under the common git dir), jq (handoff read/write in `jq -c .` compact form, validation with `jq empty`), the `gh` CLI (issue/PR operations; PR creation is ship work — Rule 8), and the `decisions-judge` MCP server (tier classification via the `judge` tool; see [decisions-judge integration](#decisions-judge-integration))
 - **BUILD, per language touched** (per the SKILL.md Tooling Reference): uv, ruff, pyright (Python); bun or pnpm, biome, vitest (JS/TS); cargo, clippy, cargo-deny (Rust)
 - **Repo CI**: markdownlint-cli2 GitHub Action on PRs to `main`; locally, `bunx markdownlint-cli2 "**/*.md"`. shellcheck for githooks lint is recommended locally, not enforced in CI
-- Figures are regenerated with matplotlib via [`figures/fig-tier-pipeline.py`](figures/fig-tier-pipeline.py)
+- Figures are regenerated with matplotlib via the `figures/fig-*.py` scripts
