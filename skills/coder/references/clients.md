@@ -10,10 +10,10 @@ Spawn each agent via the goose `delegate` tool instead of the Task tool:
 |------|--------|------------|-------------|-------|
 | SCOUT | `coder-scout` | `["brave", "developer"]` | 0.5 | glm-5.3-flash |
 | GUARD | `coder-guard` | `["brave", "developer"]` | 0.1 | glm-5.3-flash |
-| BUILD | `coder-build` | `["developer"]` | 0.2, max_turns 120 | glm-5.4 |
+| BUILD | `coder-build` | `["developer"]` | 0.2, max_turns 120 | glm-5.3-flash |
 | CHECK | `coder-check` | `["developer", "brave"]` | 0.1 | glm-5.3-flash |
 
-All use provider `zai-coding`. Claude Code, pi, and vibe select tools via their own mechanism; under codex the tool set is configured per delegate.
+All use provider `zai-coding`.
 
 ## vibe
 
