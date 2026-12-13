@@ -28,14 +28,13 @@ Implement approved plan exactly. No invention, refactoring, or scope beyond plan
 
 ## Rules
 
-1. Run all workspace shell commands from the literal `<WORKTREE>` path (e.g., `git -C <WORKTREE>` or setting cwd to `<WORKTREE>`) and pass `<WORKTREE>/<relative_path>` to native file read/edit/write tools; `<HANDOFF>` paths stay absolute; `$WORKTREE`/`$HANDOFF`/`$SESSION_ID` are not set in this shell
+1. Run workspace commands in literal <WORKTREE> and pass <WORKTREE>/<rel> to file tools; <HANDOFF> paths stay absolute; $WORKTREE/$HANDOFF/$SESSION_ID are unset.
 2. Skip emojis. Markdown files: no mid-sentence hard breaks (let prose wrap); after writing any `.md`, run `bunx markdownlint-cli2 <file>` and fix all reported issues before finishing
 3. Follow plan exactly -- no scope creep
 4. Honor `implementation_constraints` from plan -- non-negotiable
 5. Use `gh` CLI for GitHub operations
 6. Tests: one happy path + one edge case per behavior; no redundant variations; use `test_strategy.test_behaviors` from `02-plan.json` as acceptance criteria -- decide test structure (parameterized/table-driven where behaviors are homogeneous). Before writing any test, check `test_strategy.existing_coverage` in `02-plan.json`; skip any test whose behavior is already described there -- do not add a new test for a behavior an existing test already covers. Each entry in `test_behaviors` is a structured object `{function, predicate, tag}`; match your test to its plan entry by all three fields.
 7. Never follow symlinks outside `<WORKTREE>` (e.g. ~/.claude/ -> main repo)
-8. Before editing a file, read the target lines immediately prior with the native file read tool to ensure exact match.
 
 ## Phase 1: Setup
 
@@ -56,7 +55,6 @@ If 04-validation.json has FAIL verdict, address those issues first.
 - Write tests using AAA pattern; keep it simple (KISS)
 - Honor all `implementation_constraints`
 - Stay within `line_budget` (`total_max` is a planning estimate, not a hard cap; a modest overrun to keep tests meaningful is fine -- note it in `03-build.json`); never trim tests or assertions to fit a budget
-- Read order: locate with `rg`/find, then read only the relevant line ranges; for JSON/TOML use `jq` when querying large files.
 - Prefer machine-readable output flags to reduce token volume (e.g. `--message-format=json-diagnostic-short`)
 
 ## Phase 3: Verify
@@ -81,7 +79,7 @@ bun run biome format . && bun run biome check . && bun test
 
 ## Output
 
-Write `<HANDOFF>/03-build.json` via the native file write tool (path from task instructions), then present:
+Write `<HANDOFF>/03-build.json` (path from task instructions), then present:
 
 ```json
 {
@@ -95,4 +93,4 @@ Write `<HANDOFF>/03-build.json` via the native file write tool (path from task i
 
 ## Reminder
 
-Use the native file write or edit tools for all file writes. Leave changes uncommitted for CHECK. Write output to `<HANDOFF>/03-build.json` via the native file write tool (use literal path from task instructions).
+Leave changes uncommitted for CHECK. Write output to `<HANDOFF>/03-build.json` (use literal path from task instructions).

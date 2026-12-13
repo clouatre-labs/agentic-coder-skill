@@ -1,6 +1,6 @@
 # Gates and plan schema (medium and complex tiers)
 
-Loaded from `SKILL.md`. Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), resolved from the skill's real directory as `$(git -C "$(realpath "$(dirname "$SKILL_PATH")")" rev-parse --show-toplevel)/agents-shared/premise-gate.schema.json`; every gate logs to the same jsonl as SKILL.md Constraint #10 (`${CODER_LOG_DIR:-$HOME/.local/state/var/coder-log}/$(hostname -s).jsonl`) and never blocks on logging failures. The log line is mandatory on fallback too. Every judge call is a `{state, questions}` envelope: `questions` is a map of question-name to spec objects, never an array; an envelope validation failure is a mechanical retry with the shape fixed. Questions are asked predicate-positive per `x-gate-rules.polarity`.
+Loaded from `SKILL.md`. Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), resolved from the skill's real directory as `$(git -C "$(realpath "$(dirname "$SKILL_PATH")")" rev-parse --show-toplevel)/agents-shared/premise-gate.schema.json`; every gate logs to the same jsonl as SKILL.md Constraint #9 (`${CODER_LOG_DIR:-$HOME/.local/state/var/coder-log}/$(hostname -s).jsonl`) and never blocks on logging failures. The log line is mandatory on fallback too. Every judge call is a `{state, questions}` envelope: `questions` is a map of question-name to spec objects, never an array; an envelope validation failure is a mechanical retry with the shape fixed. Questions are asked predicate-positive per `x-gate-rules.polarity`.
 
 ## Plan file (`02-plan.json`)
 
@@ -28,7 +28,7 @@ Loaded from `SKILL.md`. Constants are normative in `premise-gate.schema.json` (`
 The simple tier writes a minimal plan with `session_id`, `worktree`, `branch`, `overview` only.
 
 **Field rules:**
-- Read both research handoffs; identify specific files and line ranges (use handoff ranges; if absent, write `"line_range": "see-scout"`). Write `files[].path` relative to `<WORKTREE>` (never absolute or worktree-prefixed) -- BUILD resolves it against the literal `Worktree:` path (`<WORKTREE>/<path>`) when calling native file edit/write tools. Map out implementation steps (5-10) and risks/edge cases.
+- Read both research handoffs; identify specific files and line ranges (use handoff ranges; if absent, write `"line_range": "see-scout"`). Write `files[].path` relative to `<WORKTREE>` (never absolute or worktree-prefixed) -- BUILD resolves it against the literal `Worktree:` path (`<WORKTREE>/<path>`) when editing or writing files. Map out implementation steps (5-10) and risks/edge cases.
 - Strip rationale from `implementation_constraints` -- imperative verb + target only; move risk items phrased as requirements (must/must not) into it and remove them from `risks`.
 - Consolidate test behaviors: merge PLAN behaviors and `guard_test_gaps` into `test_behaviors[]` ({function, predicate, tag}); dedup by triple; drop triples already in `existing_coverage` and library primitive gaps; `existing_coverage` lists actual test names from scout's findings, or `["none found"]` -- never empty.
 - Set `commit_message` first, then set `branch` per the Branch derivation rule (it needs `commit_message`), and run `git checkout -B <branch>` in the worktree.
