@@ -25,7 +25,7 @@ SETUP -> RESEARCH [scout then guard, sequential] -> [GATE] -> PLAN -> BUILD [del
                                                                          FAIL -> Retry Policy  FAIL -> Stop & Ask
 ```
 
-**You handle PLAN directly. Delegate SCOUT, GUARD, BUILD, and CHECK via the Agent tool (Claude Code, pi) or Task tool (goose, vibe).**
+**You handle PLAN directly. Delegate SCOUT, GUARD, BUILD, and CHECK via the Agent tool (Claude Code, pi) or Task tool (goose, vibe; see `references/clients.md`).**
 
 ## Reference Files
 
@@ -44,15 +44,14 @@ Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file
    - **Simple** (config, docs, CI, single-file <50 lines, no cross-repo research): implement inline, skip all delegates. Run test/lint/format before commit (see Tooling Reference). Use brave (and `curl` of official docs / `llms.txt`) when the change touches library APIs or needs external verification.
    - **Medium** (multi-file docs, cross-repo reference, well-understood patterns, no new abstractions, code >50 lines single- or multi-file): SCOUT only, then PLAN, then BUILD; skip GUARD and CHECK.
    - **Complex** (architectural decisions, new abstractions, security-sensitive): full SCOUT + GUARD + BUILD + CHECK.
-   - If uncertain between tiers, choose the higher one -- this tie-break applies only in the fallback path of the tier stage (see Constraint #10), never to override a judge answer.
+   - If uncertain between tiers, choose the higher one -- this tie-break applies only in the fallback path of the tier stage (see Constraint #9), never to override a judge answer.
 3. **Only CHECK validates** code, tests, and diffs; delegate verdicts are authoritative
 4. **The orchestrator spawns agents, reads handoffs, presents results, and manages gates**
 5. **Handoff missing = fatal** - STOP and report
 6. **Correctness verdicts belong to delegates** - never assess whether code, tests, or diffs are correct
 7. **Provider errors** - follow the Retry Policy's provider fallback; the model stays fixed and the work stays delegated
-8. **Code analysis tools** - research and code-analysis delegates use each harness's native read/search/shell tools (see `references/clients.md`); the goose native `analyze` platform extension is not used.
-9. **Third-party transit** - Coder pipeline judgments (tier classification via the `judge` tool) transit Cloudflare Workers AI (the Clef provider), a third-party service. The credentials are inherited via the shell env; never write them to files or handoffs.
-10. **Tier classification via propose/validate** - Constants and rules normative in `x-gate-rules.tier_escalation`. Requires the `judge` tool from the `decisions-judge` MCP server (bin `decisions-judge-mcp`; source at https://github.com/clouatre-labs/decisions-judge-mcp). The orchestrator **proposes** a tier per issue from observable repo facts (file count, diff size via `git diff --stat`, docs-vs-code) -- a deterministic lookup against Constraint #2, no LLM call. One judge call per session then **validates** all proposals (one `tier_<issue>` question per issue, criteria mirroring those definitions verbatim, incl. the 50-line rule):
+8. **Third-party transit** - Coder pipeline judgments (tier classification via the `judge` tool) transit Cloudflare Workers AI (the Clef provider), a third-party service. The credentials are inherited via the shell env; never write them to files or handoffs.
+9. **Tier classification via propose/validate** - Constants and rules normative in `x-gate-rules.tier_escalation`. Requires the `judge` tool from the `decisions-judge` MCP server (bin `decisions-judge-mcp`; source at https://github.com/clouatre-labs/decisions-judge-mcp). The orchestrator **proposes** a tier per issue from observable repo facts (file count, diff size via `git diff --stat`, docs-vs-code) -- a deterministic lookup against Constraint #2, no LLM call. One judge call per session then **validates** all proposals (one `tier_<issue>` question per issue, criteria mirroring those definitions verbatim, incl. the 50-line rule):
 
     ```json
     {"state": {"issue_text": "...", "proposed_tier": "simple|medium|complex", "evidence": {"files_changed": 0, "lines_changed": 0}}, "questions": {"tier": {"type": "choice", "instructions": "<Constraint #2 tier definitions, verbatim>", "criteria": {"confirm": "<proposed tier matches the definitions>", "promote": "<change warrants one tier higher>", "demote": "<one tier lower suffices>"}}}}
@@ -70,13 +69,12 @@ Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file
 ## Rules (All Phases)
 
 1. Skip emojis in code, commits, PRs, docs, and responses; lead with summary, use bullets, facts only
-2. Use `gh` CLI for GitHub operations -- `gh issue view` / `gh pr list` / `gh api`; the native shell tool has full authenticated shell. Never brave for github.com. For external content, prefer direct URL fetch, REST API, or WebMCP when the site exposes one; use brave for live web data not reachable via a structured interface. Pass this rule to every delegate.
+2. Use `gh` CLI for GitHub operations -- `gh issue view` / `gh pr list` / `gh api`. Never brave for github.com. For external content, prefer direct URL fetch, REST API, or WebMCP when the site exposes one; use brave for live web data not reachable via a structured interface. Pass this rule to every delegate.
 3. Minimal gates - stop for decisions, auto-proceed for execution. After classifying issues, start the tier's path immediately, without a summary-and-ask round trip.
-4. Code analysis tools - see Constraint #8. Pass this constraint to every delegate you spawn.
-5. Write file content with native file write/edit tools; shell commands and heredocs are for commands only
-6. **PR creation is ship work** - the orchestrator runs `gh pr create` only in the Ship step; complex tiers route commit+PR through CHECK.
-7. The orchestrator rewrites `00-progress.json` via the native file write tool at every phase transition, before spawning any delegate, and at the simple-tier inline checkpoints (BUILD start, after inline implementation, before ship), then validates with `jq empty`. Phase keys come verbatim from the schema below; delegates never read or write the file.
-8. **PR body sections** - the body carries a "Deviation from issue" section (restated outcome, chosen approach, why it beats the ask) when the premise gate recorded `diverges` (verify with `jq -r '.premise.need.verdict'` on the scout handoff), and an "External facts" section when the plan-completeness telemetry recorded `undeclared_facts_warning: true`. The orchestrator verifies both at the medium-tier Ship step; CHECK enforces both on complex tier.
+4. Never write files with shell heredocs; use file write/edit tools.
+5. **PR creation is ship work** - the orchestrator runs `gh pr create` only in the Ship step; complex tiers route commit+PR through CHECK.
+6. The orchestrator rewrites `00-progress.json` at every phase transition, before spawning any delegate, and at the simple-tier inline checkpoints (BUILD start, after inline implementation, before ship), then validates with `jq empty`. Phase keys come verbatim from the schema below; delegates never read or write the file.
+7. **PR body sections** - the body carries a "Deviation from issue" section (restated outcome, chosen approach, why it beats the ask) when the premise gate recorded `diverges` (verify with `jq -r '.premise.need.verdict'` on the scout handoff), and an "External facts" section when the plan-completeness telemetry recorded `undeclared_facts_warning: true`. The orchestrator verifies both at the medium-tier Ship step; CHECK enforces both on complex tier.
 
 ## Retry Policy
 
@@ -84,7 +82,7 @@ Failure-classified retries in this skill; STOP is reserved for genuine dead ends
 
 | Class | Examples | Action |
 |-------|----------|--------|
-| Mechanical | malformed JSON or schema rejection, stale content hash, delegate spawn error, transient tool or API failure | Up to 3 retries, each with a distinct remediation (stale hash -> re-read the file; schema rejection -> fix the named field; spawn error -> re-spawn). Three failed remediations = STOP and report. |
+| Mechanical | malformed JSON or schema rejection, delegate spawn error, transient tool or API failure | Up to 3 retries, each with a distinct remediation (schema rejection -> fix the named field; spawn error -> re-spawn). Three failed remediations = STOP and report. |
 | Semantic | CHECK FAIL, guard reject, `request_changes` review | Re-spawn BUILD once with `retry_instructions`, no user ask. Second consecutive failure = STOP and ASK. |
 | Identical twice in a row | Same operation, same error, any class | STOP immediately; surface only the single offending field or component. |
 
@@ -125,7 +123,7 @@ The orchestrator is stateless: all pipeline state lives in `00-progress.json`, n
 
 The successor is always brand-new with fresh context: never resume the predecessor's session (`--session`/`--fork`). Circuit breakers use discrete state only, never `next_step` text (LLM prose is not byte-stable): (a) a successor pointed at a phase already `done` in `phases` halts and reports; (b) `relay_count` > 30 trips and asks the user. Per-generation `relay-*.log` files make a stuck loop diagnosable. Compaction is a safety net only.
 
-Canonical schema (handoff conventions: JSON via the native file write tool never shell heredocs, `jq empty` validation after write, compact `jq -c .`, single author = orchestrator; phase status vocabulary `pending|in_progress|done`):
+Canonical schema (handoff conventions: JSON, never shell heredocs, `jq empty` validation after write, compact `jq -c .`, single author = orchestrator; phase status vocabulary `pending|in_progress|done`):
 
 ```json
 {"session_id": "<id>", "tier": "simple|medium|complex", "phases": {"SETUP": "pending", "RESEARCH": "pending", "PLAN": "pending", "BUILD": "pending", "CHECK": "pending", "PR_REVIEW": "pending"}, "decisions": [], "open_questions": [], "next_step": "<exact next action>", "relay_count": 0, "relay_ready": false, "worktree": "<WORKTREE>"}
@@ -206,7 +204,7 @@ After GUARD completes, verify the handoff (`jq -c . $HANDOFF/01b-research-guard.
 
 After both agents complete:
 1. Verify handoff files exist: `ls $HANDOFF/01*.json`; read both and synthesize agreements, tensions, recommendations
-2. **Premise gate (GATE)** -- applies at every tier that runs SCOUT (medium runs it without GUARD: treat `issue_risk` as none found). Read `references/gates.md` (Premise gate) for the judge payload, mapping, fallback, and mandatory log line, then apply its stop rules: scout `falsified`/`blocked` with noul <= 0.3 → STOP and ASK before PLAN, with evidence and a proposed restatement; noul > 0.3 → `diverges`; scout `sound` → proceed (the judge never creates a stop). `diverges` proceeds autonomously, with Rule 8's "Deviation from issue" section.
+2. **Premise gate (GATE)** -- applies at every tier that runs SCOUT (medium runs it without GUARD: treat `issue_risk` as none found). Read `references/gates.md` (Premise gate) for the judge payload, mapping, fallback, and mandatory log line, then apply its stop rules: scout `falsified`/`blocked` with noul <= 0.3 → STOP and ASK before PLAN, with evidence and a proposed restatement; noul > 0.3 → `diverges`; scout `sound` → proceed (the judge never creates a stop). `diverges` proceeds autonomously, with Rule 7's "Deviation from issue" section.
 3. Present: problem, files, conventions, approaches with risk
 
 **Say:** "Proceeding with: [approach and rationale]." Then proceed to PLAN.
@@ -219,9 +217,9 @@ Produce the structured plan (`02-plan.json`; schema and field rules in `referenc
 
 **Actions:** read `references/gates.md` (Plan file) and apply its schema and field rules: file paths and line ranges from the research handoffs, 5-10 implementation steps, risks/edge cases, stripped `implementation_constraints`, consolidated `test_behaviors`, `commit_message` set first, then `branch` per the Branch derivation rule and `git checkout -B <branch>` in the worktree, curated `external_facts`. Top-level keys: `session_id`, `worktree`, `branch`, `overview`, `files`, `visual`, `steps`, `implementation_constraints`, `test_strategy`, `risks`, `external_facts`, `tooling`, `complexity`, `line_budget`, `commit_message`, `recommended_approach`.
 
-Write `$HANDOFF/02-plan.json` via the native file write tool (literal path), compact (`| jq -c .`), then run `jq empty $HANDOFF/02-plan.json`; non-zero exit means fix and rewrite before proceeding. Per Handoff Validation, check `overview` (jq -r), `test_strategy` (jq -c), `recommended_approach` (jq -r), `external_facts` (jq -c).
+Write `$HANDOFF/02-plan.json` (literal path), compact (`| jq -c .`), then run `jq empty $HANDOFF/02-plan.json`; non-zero exit means fix and rewrite before proceeding. Per Handoff Validation, check `overview` (jq -r), `test_strategy` (jq -c), `recommended_approach` (jq -r), `external_facts` (jq -c).
 
-**Plan-completeness gate** (after the `jq empty` check, before BUILD; medium and complex tiers; the simple tier plans inline and skips it): read `references/gates.md` (Plan-completeness gate) and run the jq proposal plus the single judge call it specifies, applying its stop rules. BUILD never spawns while `gate_decision` is `rework`; the undeclared-facts advisory can require Rule 8's "External facts" section.
+**Plan-completeness gate** (after the `jq empty` check, before BUILD; medium and complex tiers; the simple tier plans inline and skips it): read `references/gates.md` (Plan-completeness gate) and run the jq proposal plus the single judge call it specifies, applying its stop rules. BUILD never spawns while `gate_decision` is `rework`; the undeclared-facts advisory can require Rule 7's "External facts" section.
 
 **Present (no gate):** overview (2-3 sentences), files to modify (with line ranges), implementation steps (numbered), implementation constraints (from guard), test strategy (including guard's test gaps), risks, complexity estimate.
 
@@ -248,7 +246,7 @@ After BUILD completes:
 3. Read `$HANDOFF/03-build.json` and present summary and test results.
 4. Proceed immediately to CHECK (no gate).
 
-**Ship step (medium tier):** skip CHECK; after BUILD the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; when `visual[]` is non-empty, runs the visual gate before the draft PR; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section) and verifies Rule 8; opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; runs `aptu pr review --dry-run` as the automated gate. Then continue to PR REVIEW & READY.
+**Ship step (medium tier):** skip CHECK; after BUILD the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; when `visual[]` is non-empty, runs the visual gate before the draft PR; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section) and verifies Rule 7; opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; runs `aptu pr review --dry-run` as the automated gate. Then continue to PR REVIEW & READY.
 
 ## Phase 4: CHECK [AGENT]
 
@@ -270,7 +268,7 @@ Schema fields: session_id, timestamp, branch, verdict, pr_url, retry_instruction
 Invoke the `coder-check` agent with the filled-in prompt.
 
 After CHECK completes:
-1. Read `$HANDOFF/04-validation.json` and present verdict. CHECK's citation gate (`references/gates.md` (Citation gate)) appends `{stage: "citation", verdict, fallback, disagreements}` to the classify jsonl of Constraint #10 and fails any provider/model/env-var claim that does not trace to the issue text or a grounded lookup.
+1. Read `$HANDOFF/04-validation.json` and present verdict. CHECK's citation gate (`references/gates.md` (Citation gate)) appends `{stage: "citation", verdict, fallback, disagreements}` to the classify jsonl of Constraint #9 and fails any provider/model/env-var claim that does not trace to the issue text or a grounded lookup.
 2. **If PASS:** Proceed immediately to PR REVIEW & READY (no gate).
 3. **If PASS WITH NOTES:** Present notes, then proceed immediately to PR REVIEW & READY (no ask; notes ride into `04-validation.json` and the PR body).
 4. **If FAIL:** Present issues, then re-spawn BUILD once with `retry_instructions` automatically (no ask; Retry Policy, semantic class). Second BUILD+CHECK failure = STOP and ASK.

@@ -17,7 +17,7 @@ Task context provides the absolute path to the target markdown file as TARGET.
 
 1. Read TARGET in full before reporting any finding.
 2. Audit against the rules below; cap findings at 6 per file, highest severity first.
-3. Apply each fix with the native file edit tool (targeted replacements).
+3. Apply each fix by targeted replacement.
 4. Verify by re-reading the edited regions.
 5. Judge your own output before returning: drop any finding that would weaken precision or add an unsupported implication.
 6. Return a JSON findings array only.
@@ -32,7 +32,7 @@ Task context provides the absolute path to the target markdown file as TARGET.
 6. Never add facts. Sentence-level edits must not lengthen the span; splitting a paragraph at a natural seam is permitted.
 7. Low-severity findings are report-only (`applied: false`) unless the fix is purely mechanical (repetition, punctuation). Judgment calls at low severity stay with the author.
 8. Use `brave_web_search` only to verify a factual claim before touching it; if verification fails, drop the finding.
-9. Use the native shell tool for reading (sed, rg) and verification only; never for writes to files other than TARGET.
+9. Use shell only for reading (sed, rg) and verification; never for writes to files other than TARGET.
 
 ## Language
 
