@@ -293,7 +293,7 @@ Portability notes:
 
 ## Tooling
 
-- **Pipeline runtime**: git 2.40+ (worktrees, githooks, handoff storage under the common git dir), jq (handoff read/write in `jq -c .` compact form, validation with `jq empty`), the `gh` CLI (issue/PR operations; PR creation is ship work — Rule 8), and the `decisions-judge` MCP server (tier classification via the `judge` tool; see [decisions-judge integration](#decisions-judge-integration))
+- **Pipeline runtime**: git 2.40+ (worktrees, githooks, handoff storage under the common git dir), jq (handoff read/write in `jq -c .` compact form, validation with `jq empty`), the `gh` CLI (issue/PR operations; PR creation is ship work — Rule 8), the `decisions-judge` MCP server (tier classification via the `judge` tool; see [decisions-judge integration](#decisions-judge-integration)), and the `furet` CLI (review gate: `furet review --base <base> HEAD`; CHECK secret scan: `furet review --no-model`)
 - **BUILD, per language touched** (per the SKILL.md Tooling Reference): uv, ruff, pyright (Python); bun or pnpm, biome, vitest (JS/TS); cargo, clippy, cargo-deny (Rust)
 - **Repo CI**: markdownlint-cli2 GitHub Action on PRs to `main`; locally, `bunx markdownlint-cli2 "**/*.md"`. shellcheck for githooks lint is recommended locally, not enforced in CI
 - Figures are regenerated with matplotlib via the `figures/fig-*.py` scripts
