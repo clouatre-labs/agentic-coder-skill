@@ -277,7 +277,7 @@ After CHECK completes:
 
 Read `pr_url` from `$HANDOFF/04-validation.json`. No `pr_url`: CHECK failed, **ASK** user.
 
-`pr_url` present: CHECK created draft PR (or the medium-tier Ship step did). Run the furet review gate: `furet review --base <base> HEAD` (base from `02-plan.json`; both the `--base` value and the explicit `HEAD` reference are required -- `--base` alone is ignored and silently diffs the working tree; never `--post`), waiting asynchronously per Retry Policy. The gate consumes the verdict locally only; never post the review to GitHub.
+`pr_url` present: CHECK created draft PR (or the medium-tier Ship step did). Run the furet review gate: `furet review --base <base>` (base from `02-plan.json`; requires furet >= 0.2.1, where `--base` alone diffs base...HEAD three-dot against the merge base; never `--post`), waiting asynchronously per Retry Policy. The gate consumes the verdict locally only; never post the review to GitHub.
 - Exit 0: `gh pr ready <PR_URL>`. Present branch, PR URL, files changed, review summary.
 - Exit 1: write the findings into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, then re-run the gate; a second exit 1: STOP and ASK user.
 - Exit 2 (environment error): record `review_gate: skipped-fallback` in `00-progress.json` decisions and proceed.
