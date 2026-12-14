@@ -35,7 +35,7 @@ If files missing, report error and exit.
 
 ## Phase 1.5: Security Scan (MANDATORY)
 
-Run `git diff HEAD` piped to `aptu scan-security --diff - -o json`. Tool failure = FAIL. Critical/High = FAIL. Medium/Low = PASS WITH NOTES.
+Run `git diff HEAD` piped to `betterleaks stdin`. Tool failure or any finding = FAIL.
 
 ## Phase 2: Validate
 
