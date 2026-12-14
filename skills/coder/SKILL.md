@@ -20,7 +20,7 @@ metadata:
 Orchestrates the full contribution flow using sub-agents.
 
 ```
-SETUP -> RESEARCH [scout then guard, sequential] -> [GATE] -> PLAN -> BUILD [delegate] -> CHECK [delegate, draft PR on PASS] -> PR REVIEW & READY [aptu pr review --dry-run + gh pr ready]
+SETUP -> RESEARCH [scout then guard, sequential] -> [GATE] -> PLAN -> BUILD [delegate] -> CHECK [delegate, draft PR on PASS] -> PR REVIEW & READY [judge review gate + gh pr ready]
                                                                               |                    |
                                                                          FAIL -> Retry Policy  FAIL -> Stop & Ask
 ```
@@ -246,7 +246,7 @@ After BUILD completes:
 3. Read `$HANDOFF/03-build.json` and present summary and test results.
 4. Proceed immediately to CHECK (no gate).
 
-**Ship step (medium tier):** skip CHECK; after BUILD the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; when `visual[]` is non-empty, runs the visual gate before the draft PR; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section) and verifies Rule 7; opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; runs `aptu pr review --dry-run` as the automated gate. Then continue to PR REVIEW & READY.
+**Ship step (medium tier):** skip CHECK; after BUILD the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; when `visual[]` is non-empty, runs the visual gate before the draft PR; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section) and verifies Rule 7; opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; runs the judge review gate below. Then continue to PR REVIEW & READY.
 
 ## Phase 4: CHECK [AGENT]
 
@@ -277,9 +277,9 @@ After CHECK completes:
 
 Read `pr_url` from `$HANDOFF/04-validation.json`. No `pr_url`: CHECK failed, **ASK** user.
 
-`pr_url` present: CHECK created draft PR (or the medium-tier Ship step did). Run `aptu pr review <PR_URL> --dry-run -o json`, waiting asynchronously per Retry Policy. The gate consumes the verdict locally only; never post the review to GitHub (posting is gated behind explicit `--approve`/`--comment`/`--request-changes` and is not used here).
-- `approve`: `gh pr ready <PR_URL>`. Present branch, PR URL, files changed, review summary.
-- `request_changes`: write `.review.concerns[]` from the review JSON into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, then re-spawn CHECK. If the second `aptu pr review --dry-run` returns `request_changes` again: STOP and ASK user.
+`pr_url` present: CHECK created draft PR (or the medium-tier Ship step did). Run the judge review gate: ask decisions-judge one `noul` question over `git diff <base>...HEAD` (base from `02-plan.json`) -- "Is this diff merge-ready: no bugs, no security issues, and acceptance criteria met?" -- waiting asynchronously per Retry Policy. The gate consumes the verdict locally only; never post the review to GitHub.
+- `true`: `gh pr ready <PR_URL>`. Present branch, PR URL, files changed, review summary.
+- `false`: write the judge's concerns into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, then re-spawn CHECK. If the second judge gate returns `false` again: STOP and ASK user.
 
 **CI gate:** after `gh pr ready`, wait on `gh pr checks <PR_URL> --watch` asynchronously per Retry Policy. Green: report done. Red: write failing check names into `04-validation.json` as `retry_instructions` and re-run BUILD+CHECK per Retry Policy.
 

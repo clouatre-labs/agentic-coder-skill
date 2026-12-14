@@ -10,7 +10,7 @@ After 2 consecutive rate-limit errors, retry once on the environment's designate
 
 ## Asynchronous waiting (Retry Policy)
 
-Wait on CI checks and review gates via a background waiter subagent or harness background-agent notification -- never sequential sleeps. This applies to `aptu pr review --dry-run`, `gh pr checks --watch`, and inline review threads.
+Wait on CI checks and review gates via a background waiter subagent or harness background-agent notification -- never sequential sleeps. This applies to the judge review gate, `gh pr checks --watch`, and inline review threads.
 
 ## Detached relay (vibe, Claude Code, goose, headless pi)
 

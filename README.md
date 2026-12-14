@@ -290,7 +290,6 @@ Portability notes:
 
 - `agents-shared/premise-gate.schema.json` carries an `$id` pointing at this repo's canonical location; adjust it if you fork.
 - The premise-gate CI battery and coder-log validator used upstream are not bundled here; schema validity can be checked with `jq empty`.
-- aptu integration is optional: the `aptu-*` GitHub workflows under `.github/` can be removed without affecting the pipeline's runtime dependencies.
 
 ## Tooling
 
