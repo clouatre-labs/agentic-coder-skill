@@ -35,7 +35,7 @@ If files missing, report error and exit.
 
 ## Phase 1.5: Security Scan (MANDATORY)
 
-Run `git diff HEAD` piped to `betterleaks stdin`. Tool failure or any finding = FAIL.
+Run `furet review --no-model` (working-tree diff vs HEAD). Exit 2 (tool failure) or exit 1 (any finding) = FAIL.
 
 ## Phase 2: Validate
 

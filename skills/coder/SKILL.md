@@ -20,7 +20,7 @@ metadata:
 Orchestrates the full contribution flow using sub-agents.
 
 ```
-SETUP -> RESEARCH [scout then guard, sequential] -> [GATE] -> PLAN -> BUILD [delegate] -> CHECK [delegate, draft PR on PASS] -> PR REVIEW & READY [judge review gate + gh pr ready]
+SETUP -> RESEARCH [scout then guard, sequential] -> [GATE] -> PLAN -> BUILD [delegate] -> CHECK [delegate, draft PR on PASS] -> PR REVIEW & READY [furet review gate + gh pr ready]
                                                                               |                    |
                                                                          FAIL -> Retry Policy  FAIL -> Stop & Ask
 ```
@@ -50,7 +50,7 @@ Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file
 5. **Handoff missing = fatal** - STOP and report
 6. **Correctness verdicts belong to delegates** - never assess whether code, tests, or diffs are correct
 7. **Provider errors** - follow the Retry Policy's provider fallback; the model stays fixed and the work stays delegated
-8. **Third-party transit** - Coder pipeline judgments (tier classification via the `judge` tool) transit Cloudflare Workers AI (the Clef provider), a third-party service. The credentials are inherited via the shell env; never write them to files or handoffs.
+8. **Third-party transit** - Coder pipeline judgments (tier classification via the `judge` tool; the furet review gate's Layer 1 decision call) transit Cloudflare Workers AI (the Clef provider), a third-party service. The credentials are inherited via the shell env; never write them to files or handoffs.
 9. **Tier classification via propose/validate** - Constants and rules normative in `x-gate-rules.tier_escalation`. Requires the `judge` tool from the `decisions-judge` MCP server (bin `decisions-judge-mcp`; source at https://github.com/clouatre-labs/decisions-judge-mcp). The orchestrator **proposes** a tier per issue from observable repo facts (file count, diff size via `git diff --stat`, docs-vs-code) -- a deterministic lookup against Constraint #2, no LLM call. One judge call per session then **validates** all proposals (one `tier_<issue>` question per issue, criteria mirroring those definitions verbatim, incl. the 50-line rule):
 
     ```json
@@ -71,7 +71,7 @@ Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file
 1. Skip emojis in code, commits, PRs, docs, and responses; lead with summary, use bullets, facts only
 2. Use `gh` CLI for GitHub operations -- `gh issue view` / `gh pr list` / `gh api`. Never brave for github.com. For external content, prefer direct URL fetch, REST API, or WebMCP when the site exposes one; use brave for live web data not reachable via a structured interface. Pass this rule to every delegate.
 3. Minimal gates - stop for decisions, auto-proceed for execution. After classifying issues, start the tier's path immediately, without a summary-and-ask round trip.
-4. Never write files with shell heredocs; use file write/edit tools.
+4. Never write files with shell heredocs; use file write/edit tools. Applies to every delegate.
 5. **PR creation is ship work** - the orchestrator runs `gh pr create` only in the Ship step; complex tiers route commit+PR through CHECK.
 6. The orchestrator rewrites `00-progress.json` at every phase transition, before spawning any delegate, and at the simple-tier inline checkpoints (BUILD start, after inline implementation, before ship), then validates with `jq empty`. Phase keys come verbatim from the schema below; delegates never read or write the file.
 7. **PR body sections** - the body carries a "Deviation from issue" section (restated outcome, chosen approach, why it beats the ask) when the premise gate recorded `diverges` (verify with `jq -r '.premise.need.verdict'` on the scout handoff), and an "External facts" section when the plan-completeness telemetry recorded `undeclared_facts_warning: true`. The orchestrator verifies both at the medium-tier Ship step; CHECK enforces both on complex tier.
@@ -246,7 +246,7 @@ After BUILD completes:
 3. Read `$HANDOFF/03-build.json` and present summary and test results.
 4. Proceed immediately to CHECK (no gate).
 
-**Ship step (medium tier):** skip CHECK; after BUILD the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; when `visual[]` is non-empty, runs the visual gate before the draft PR; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section) and verifies Rule 7; opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; runs the judge review gate below. Then continue to PR REVIEW & READY.
+**Ship step (medium tier):** skip CHECK; after BUILD the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; when `visual[]` is non-empty, runs the visual gate before the draft PR; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section) and verifies Rule 7; opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; runs the furet review gate below. Then continue to PR REVIEW & READY.
 
 ## Phase 4: CHECK [AGENT]
 
@@ -277,9 +277,10 @@ After CHECK completes:
 
 Read `pr_url` from `$HANDOFF/04-validation.json`. No `pr_url`: CHECK failed, **ASK** user.
 
-`pr_url` present: CHECK created draft PR (or the medium-tier Ship step did). Run the judge review gate: ask decisions-judge one `noul` question over `git diff <base>...HEAD` (base from `02-plan.json`) -- "Is this diff merge-ready: no bugs, no security issues, and acceptance criteria met?" -- waiting asynchronously per Retry Policy. The gate consumes the verdict locally only; never post the review to GitHub.
-- `true`: `gh pr ready <PR_URL>`. Present branch, PR URL, files changed, review summary.
-- `false`: write the judge's concerns into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, then re-spawn CHECK. If the second judge gate returns `false` again: STOP and ASK user.
+`pr_url` present: CHECK created draft PR (or the medium-tier Ship step did). Run the furet review gate: `furet review --base <base> HEAD` (base from `02-plan.json`; both the `--base` value and the explicit `HEAD` reference are required -- `--base` alone is ignored and silently diffs the working tree; never `--post`), waiting asynchronously per Retry Policy. The gate consumes the verdict locally only; never post the review to GitHub.
+- Exit 0: `gh pr ready <PR_URL>`. Present branch, PR URL, files changed, review summary.
+- Exit 1: write the findings into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, then re-run the gate; a second exit 1: STOP and ASK user.
+- Exit 2 (environment error): record `review_gate: skipped-fallback` in `00-progress.json` decisions and proceed.
 
 **CI gate:** after `gh pr ready`, wait on `gh pr checks <PR_URL> --watch` asynchronously per Retry Policy. Green: report done. Red: write failing check names into `04-validation.json` as `retry_instructions` and re-run BUILD+CHECK per Retry Policy.
 
