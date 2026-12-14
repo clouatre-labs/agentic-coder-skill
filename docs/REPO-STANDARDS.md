@@ -20,10 +20,6 @@ The table below covers all committed configuration artifacts. Issue templates, P
 | `.github/workflows/security.yml` | Sequential trufflehog and zizmor steps in a single required `Security Result` job | repo |
 | `.github/workflows/scheduled-security-audit.yml` | Weekly scheduled zizmor security audit | repo |
 | `.commitlintrc.yml` | Conventional Commits ruleset for commitlint | repo |
-| `.github/aptu.yml` | Configuration for the Aptu GitHub App | repo |
-| `.github/workflows/aptu-review.yml` | Reusable-workflow wrapper delegating PR review to `clouatre-labs/aptu-github-app@d341c5f20e31b570db8a10136d56ca63af6ded7b # v0.1.8` | repo |
-| `.github/workflows/aptu-scan-security.yml` | Reusable-workflow wrapper delegating security scanning to `clouatre-labs/aptu-github-app@d341c5f20e31b570db8a10136d56ca63af6ded7b # v0.1.8` | repo |
-| `.github/workflows/aptu-triage.yml` | Reusable-workflow wrapper delegating issue triage to `clouatre-labs/aptu-github-app@d341c5f20e31b570db8a10136d56ca63af6ded7b # v0.1.8` | repo |
 | `CODE_OF_CONDUCT.md` | Community code of conduct | repo |
 | `AI_POLICY.md` | Policy governing AI usage in the project | repo |
 | `githooks/` | Local git hooks (commit-msg, pre-commit, pre-push, post-checkout) mirroring CI checks | repo |
