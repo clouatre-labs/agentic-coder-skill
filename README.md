@@ -282,7 +282,7 @@ git config core.hooksPath githooks   # or: scripts/bootstrap.sh
 
 - `commit-msg` — Conventional Commits format, DCO sign-off, no `Co-authored-by:` trailers
 - `pre-commit` — blocks direct commits to `main`/`master`/`release/*`; runs secret scanning with `betterleaks` (skipped when the binary is absent) and identity checks that expect a `signingkey` in the committer's `~/.gitconfig*` (without one, bypass with `--no-verify` or adapt the hook locally)
-- `pre-push` — blocks direct pushes to protected branches
+- `pre-push` — blocks direct pushes to protected branches; in repos whose CI pins the clouatre-labs `security-lint.yml` reusable workflow, runs that commit's `scripts/ci-local.sh` before pushing
 - `post-checkout` — prunes local branches whose remote tracking branch is gone, on
   checkout to `main`/`master`
 

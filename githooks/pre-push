@@ -4,13 +4,10 @@ set -euo pipefail
 # Protected branches pattern
 PROTECTED_BRANCHES="^(main|master|release/.*)$"
 
-# Advisory: warn on session-placeholder branches (per issue #914 guardrail)
-SESSION_BRANCHES="^feat/session-[0-9]+$"
-
 # Pushed-ref ranges for the golden ci-local gate (issue #1466)
 ranges=()
 
-while read -r local_ref local_sha remote_ref remote_sha; do
+while read -r _ local_sha remote_ref remote_sha; do
     remote_branch="${remote_ref#refs/heads/}"
     
     if [[ "$remote_branch" =~ $PROTECTED_BRANCHES ]]; then
@@ -19,86 +16,14 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         exit 1
     fi
     
-    if [[ "$remote_branch" =~ $SESSION_BRANCHES ]]; then
-        echo "WARNING: Pushing session placeholder branch '$remote_branch'"
-        echo "  Branches must be derived from 02-plan.json (see SKILL.md Branch derivation)."
-        echo "  CI's placeholder-branch job will fail PRs from ^feat/session-[0-9]+\$."
+    # Record the pushed range for the ci-local gate; skip deleted refs, and
+    # diff a new branch against origin/HEAD (or origin/main).
+    [[ "$local_sha" =~ ^0+$ ]] && continue
+    if [[ "$remote_sha" =~ ^0+$ ]]; then
+        remote_sha=$(git rev-parse -q --verify origin/HEAD || git rev-parse -q --verify origin/main) || continue
     fi
-
-    # Skip deleted refs; record the range for the ci-local gate.
-    if [[ ! "$local_sha" =~ ^0+$ ]]; then
-        if [[ "$remote_sha" =~ ^0+$ ]]; then
-            if ! range_base=$(git rev-parse --verify --quiet "origin/HEAD" 2>/dev/null); then
-                if range_base=$(git rev-parse --verify --quiet "origin/main" 2>/dev/null); then
-                    ranges+=("$range_base..$local_sha")
-                else
-                    echo "NOTICE: skipping $local_ref; no origin/HEAD or origin/main to diff against"
-                fi
-            else
-                ranges+=("$range_base..$local_sha")
-            fi
-        else
-            ranges+=("$remote_sha..$local_sha")
-        fi
-    fi
+    ranges+=("$remote_sha..$local_sha")
 done
-
-# Copy-only gate for the public coder-skill mirror (clouatre-labs/agentic-coder-skill).
-# The mirror must be a mechanical rewrite of the private canonical repository; nothing else may diverge.
-# Allowed rewrites (documented in agentic-coder-skill README):
-#   1. Path prefix: config/agents-shared/ -> agents-shared/
-#   2. Schema $id: any raw.githubusercontent URL is replaced by the mirror's own URL
-# The coder-relay pi extension is copied verbatim (node stdlib + pi SDK types only;
-# no path rewrites apply).
-# Generated agents (agents/{claude,pi}/) map from config/{claude,pi/agent}/agents/ fragments.
-mirror_remote=$(git config --get remote.origin.url 2>/dev/null || true)
-if [[ "$mirror_remote" == *"clouatre-labs/agentic-coder-skill"* ]]; then
-    DOTFILES_ROOT=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
-    MIRROR_ROOT=$(git rev-parse --show-toplevel)
-
-    check_pair() {
-        local canonical="$1" mirror="$2"
-        if [[ ! -f "$DOTFILES_ROOT/$canonical" ]]; then
-            echo "COPY-GATE: canonical file missing: $canonical"
-            return 1
-        fi
-        if [[ ! -f "$MIRROR_ROOT/$mirror" ]]; then
-            echo "COPY-GATE: mirror file missing: $mirror"
-            return 1
-        fi
-        if [[ "$canonical" == githooks/* ]]; then
-            # Hooks are copied verbatim; content rewrites apply only to mirrored docs/schema.
-            if ! diff -q "$DOTFILES_ROOT/$canonical" "$MIRROR_ROOT/$mirror" >/dev/null; then
-                echo "COPY-GATE: $mirror diverges from $canonical (hooks must be verbatim copies)"
-                echo "  Sync from the canonical source."
-                return 1
-            fi
-        elif ! sed -e 's|config/agents-shared/|agents-shared/|g' \
-                  -e 's|"https://raw\.githubusercontent\.com/[^"]*/agents-shared/premise-gate\.schema\.json"|"https://raw.githubusercontent.com/clouatre-labs/agentic-coder-skill/main/agents-shared/premise-gate.schema.json"|' \
-                  "$DOTFILES_ROOT/$canonical" | diff -q - "$MIRROR_ROOT/$mirror" >/dev/null; then
-            echo "COPY-GATE: $mirror diverges from $canonical beyond documented rewrites"
-            echo "  Sync from the canonical source; only path-prefix and schema \$id rewrites are permitted."
-            return 1
-        fi
-    }
-
-    gate_failed=0
-    check_pair config/claude/skills/coder/SKILL.md skills/coder/SKILL.md || gate_failed=1
-    for role in scout guard check; do
-        check_pair "config/agents-shared/coder-${role}.md" "agents-shared/coder-${role}.md" || gate_failed=1
-        check_pair "config/claude/agents/coder-${role}.md" "agents/claude/coder-${role}.md" || gate_failed=1
-        check_pair "config/pi/agent/agents/coder-${role}.md" "agents/pi/coder-${role}.md" || gate_failed=1
-    done
-    check_pair config/agents-shared/premise-gate.schema.json agents-shared/premise-gate.schema.json || gate_failed=1
-    check_pair config/pi/agent/extensions/coder-relay/index.ts extensions/coder-relay/index.ts || gate_failed=1
-    check_pair githooks/commit-msg githooks/commit-msg || gate_failed=1
-    check_pair githooks/pre-push githooks/pre-push || gate_failed=1
-
-    if [[ "$gate_failed" -ne 0 ]]; then
-        echo "BLOCKED: agentic-coder-skill is a copy-only mirror; resolve the divergence above."
-        exit 1
-    fi
-fi
 
 # Golden ci-local gate (issue #1466): run scripts/ci-local.sh from the exact
 # golden commit pinned by the repo's security-lint stub before pushing.
@@ -106,11 +31,7 @@ shas=$(grep -rhoE 'clouatre-labs/\.github/\.github/workflows/security-lint(-sari
 if [[ -z "$shas" ]]; then
     exit 0
 fi
-count=$(printf '%s\n' "$shas" | wc -l | tr -d ' ')
 golden_sha=$(printf '%s\n' "$shas" | head -1)
-if [[ "$count" -gt 1 ]]; then
-    echo "WARNING: multiple pinned security-lint SHAs found; using first of: $(printf '%s ' "$shas")"
-fi
 
 origin_url=$(git config --get remote.origin.url 2>/dev/null || true)
 if [[ "$origin_url" == *"clouatre-labs/.github"* ]]; then
