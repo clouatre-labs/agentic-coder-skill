@@ -7,6 +7,9 @@ PROTECTED_BRANCHES="^(main|master|release/.*)$"
 # Advisory: warn on session-placeholder branches (per issue #914 guardrail)
 SESSION_BRANCHES="^feat/session-[0-9]+$"
 
+# Pushed-ref ranges for the golden ci-local gate (issue #1466)
+ranges=()
+
 while read -r local_ref local_sha remote_ref remote_sha; do
     remote_branch="${remote_ref#refs/heads/}"
     
@@ -20,6 +23,23 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         echo "WARNING: Pushing session placeholder branch '$remote_branch'"
         echo "  Branches must be derived from 02-plan.json (see SKILL.md Branch derivation)."
         echo "  CI's placeholder-branch job will fail PRs from ^feat/session-[0-9]+\$."
+    fi
+
+    # Skip deleted refs; record the range for the ci-local gate.
+    if [[ ! "$local_sha" =~ ^0+$ ]]; then
+        if [[ "$remote_sha" =~ ^0+$ ]]; then
+            if ! range_base=$(git rev-parse --verify --quiet "origin/HEAD" 2>/dev/null); then
+                if range_base=$(git rev-parse --verify --quiet "origin/main" 2>/dev/null); then
+                    ranges+=("$range_base..$local_sha")
+                else
+                    echo "NOTICE: skipping $local_ref; no origin/HEAD or origin/main to diff against"
+                fi
+            else
+                ranges+=("$range_base..$local_sha")
+            fi
+        else
+            ranges+=("$remote_sha..$local_sha")
+        fi
     fi
 done
 
@@ -78,6 +98,62 @@ if [[ "$mirror_remote" == *"clouatre-labs/agentic-coder-skill"* ]]; then
         echo "BLOCKED: agentic-coder-skill is a copy-only mirror; resolve the divergence above."
         exit 1
     fi
+fi
+
+# Golden ci-local gate (issue #1466): run scripts/ci-local.sh from the exact
+# golden commit pinned by the repo's security-lint stub before pushing.
+shas=$(grep -rhoE 'clouatre-labs/\.github/\.github/workflows/security-lint(-sarif)?\.yml@[0-9a-f]{40}' .github/workflows 2>/dev/null | grep -oE '[0-9a-f]{40}' | sort -u || true)
+if [[ -z "$shas" ]]; then
+    exit 0
+fi
+count=$(printf '%s\n' "$shas" | wc -l | tr -d ' ')
+golden_sha=$(printf '%s\n' "$shas" | head -1)
+if [[ "$count" -gt 1 ]]; then
+    echo "WARNING: multiple pinned security-lint SHAs found; using first of: $(printf '%s ' "$shas")"
+fi
+
+origin_url=$(git config --get remote.origin.url 2>/dev/null || true)
+if [[ "$origin_url" == *"clouatre-labs/.github"* ]]; then
+    repo_root=$(git rev-parse --show-toplevel)
+    golden="$repo_root"
+    if [[ ! -f "$golden/scripts/ci-local.sh" ]]; then
+        echo "NOTICE: clouatre-labs/.github working tree has no scripts/ci-local.sh; skipping ci-local"
+        exit 0
+    fi
+else
+    cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/ci-local/golden"
+    golden="$cache_root/$golden_sha"
+    if [[ ! -d "$golden" ]]; then
+        mkdir -p "$cache_root"
+        tmp_dir=$(mktemp -d "${cache_root}/.dl.XXXXXX")
+        tarball="$tmp_dir/golden.tar.gz"
+        if ! curl -fsSL --proto '=https' "https://codeload.github.com/clouatre-labs/.github/tar.gz/$golden_sha" -o "$tarball"; then
+            echo "NOTICE: failed to download golden tree at $golden_sha; skipping ci-local"
+            exit 0
+        fi
+        if [[ ! -s "$tarball" ]] || ! tar tzf "$tarball" >/dev/null 2>&1; then
+            echo "NOTICE: downloaded golden tree at $golden_sha is not a valid tar.gz; skipping ci-local"
+            exit 0
+        fi
+        extract_dir="$tmp_dir/extract"
+        mkdir -p "$extract_dir"
+        tar xzf "$tarball" -C "$extract_dir"
+        inner=$(find "$extract_dir" -mindepth 1 -maxdepth 1 -type d | head -1)
+        mv "$inner" "$cache_root/.staging-$golden_sha"
+        mv "$cache_root/.staging-$golden_sha" "$golden"
+        rm -rf "$tmp_dir"
+    fi
+fi
+
+blocked=0
+for range in "${ranges[@]}"; do
+    if ! "$golden/scripts/ci-local.sh" --range "$range"; then
+        blocked=1
+    fi
+done
+if [[ "$blocked" -ne 0 ]]; then
+    echo "BLOCKED: ci-local (golden ${golden_sha:0:7}) failed; fix, or bypass once with git push --no-verify"
+    exit 1
 fi
 
 exit 0
