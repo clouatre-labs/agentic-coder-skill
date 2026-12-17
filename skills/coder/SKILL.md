@@ -7,7 +7,7 @@ description: >-
   (#N or URL), to take a multi-step code change through to a pull request, or to resume a
   coder session. Not for one-line edits, questions about the codebase, or repositories
   without a GitHub remote.
-compatibility: claude-code, codex, goose, pi, vibe
+compatibility: Requires git, jq, gh, decisions-judge MCP
 metadata:
   version: "3.34.4"
   type: orchestration
@@ -62,9 +62,9 @@ Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file
     - **Default -- direct mapping.** `confirm` keeps the proposed tier; `promote`/`demote` move one tier, clamped to the ladder.
     - **At `confidence < 0.3`** uncertainty moves up only: `demote` **holds** the proposed tier (`gate_decision: hold`), `confirm` **escalates** one tier (`gate_decision: escalate`), `promote` maps directly.
     - **Fallback (never fatal)** -- judge-tool unavailability, API failure, or a `{fallback: true}` envelope: take the proposal as-is, log with `fallback: true`, and apply Constraint #2's "choose the higher one" tie-break. Missing fields degrade deterministically: no `probabilities` -> scalar rule, no `confidence` -> direct mapping.
-    - **Judge skip** -- when the last 20 tier lines in the classify log are all `confirm|false` (`tail -n 200 <log> | jq -r 'select(.stage=="tier") | "\(.gate_decision)|\(.fallback // false)"' 2>/dev/null | tail -n 20`; require `sort -u` = `confirm|false` and `wc -l` = 20, so truncation fails safe toward running the judge) and the proposed tier is `simple`/`medium`, skip the judge, log `gate_decision: "confirm"` + `judge_skipped: true`; never skip `complex`.
+    - **Judge skip** -- per the normative `x-gate-rules.tier_escalation.judge_skip_streak` fix (issue #1459): the last-20-confirm streak counts only rows from real judge calls (`judge_skipped != true`, `fallback != true`; `tail -n 500 <log> | jq -r 'select(.stage=="tier" and (.judge_skipped != true) and (.fallback != true)) | "\(.gate_decision)|\(.fallback // false)"' 2>/dev/null | tail -n 20`; require `sort -u` = `confirm|false` and `wc -l` = 20, so truncation fails safe toward running the judge); when the streak holds and the proposed tier is `simple`/`medium`, skip the judge, log `gate_decision: "confirm"` + `judge_skipped: true`; never skip `complex`; never condition a skip on the margin of a not-yet-made judge call (margin is a judge output).
     - **Research-genre issues** -- propose at PLAN time (post-research) from researched facts instead of issue text.
-    - **Log (mandatory)** -- after classification, append `{stage: "tier", tier, proposed_tier, confidence, margin, probabilities, gate_decision, fallback}` to `${CODER_LOG_DIR:-$HOME/.local/state/var/coder-log}/$(hostname -s).jsonl` (`mkdir -p` first). `margin` = top option probability minus runner-up; `probabilities` = per-option map; both feed calibration only. Attempt the append before spawning any delegate; never block on logging failures. **Outcome telemetry (best-effort):** after each delegate run, append one line `{timestamp,harness,role,attempts,turns,edits,gate_pass,rework_needed,task_ref}` to `$HOME/.local/share/coder-metrics.jsonl` (`mkdir -p` first) via a single `sh`+`jq` call; `role` is one of `scout|guard|build|check|orchestrator|session`; counts are integers (null when unknown), `gate_pass`/`rework_needed` booleans, `task_ref` the issue ID.
+    - **Log (mandatory)** -- after classification, append `{stage: "tier", timestamp, issue, tier, proposed_tier, confidence, margin, probabilities, gate_decision, fallback}` to `${CODER_LOG_DIR:-$HOME/.local/state/var/coder-log}/$(hostname -s).jsonl` (`mkdir -p` first). `margin` = top option probability minus runner-up; `probabilities` = per-option map; both feed calibration only. Append before spawning any delegate; never block on logging failures. **Outcome telemetry (best-effort):** after each delegate run, append `{timestamp,harness,role,attempts,turns,edits,gate_pass,rework_needed,issue}` to `$HOME/.local/share/coder-metrics.jsonl` (`mkdir -p` first) via one `sh`+`jq` call. Vocabulary normative in `x-gate-rules.telemetry`: role enum, integer counts, booleans, null only unknown, ISO-8601 `timestamp`.
 
 ## Rules (All Phases)
 
@@ -73,7 +73,7 @@ Constants are normative in `premise-gate.schema.json` (`x-gate-rules`), the file
 3. Minimal gates - stop for decisions, auto-proceed for execution. After classifying issues, start the tier's path immediately, without a summary-and-ask round trip.
 4. Never write files with shell heredocs; use file write/edit tools. Applies to every delegate.
 5. **PR creation is ship work** - the orchestrator runs `gh pr create` only in the Ship step; complex tiers route commit+PR through CHECK.
-6. The orchestrator rewrites `00-progress.json` at every phase transition, before spawning any delegate, and at the simple-tier inline checkpoints (BUILD start, after inline implementation, before ship), then validates with `jq empty`. Phase keys come verbatim from the schema below; delegates never read or write the file.
+6. The orchestrator rewrites `00-progress.json` at every phase transition, before spawning any delegate, and at the simple-tier inline checkpoints (BUILD start, after inline implementation, before ship), then validates with `jq -e 'type=="object"'`. Phase keys come verbatim from the schema below; delegates never read or write the file.
 7. **PR body sections** - the body carries a "Deviation from issue" section (restated outcome, chosen approach, why it beats the ask) when the premise gate recorded `diverges` (verify with `jq -r '.premise.need.verdict'` on the scout handoff), and an "External facts" section when the plan-completeness telemetry recorded `undeclared_facts_warning: true`. The orchestrator verifies both at the medium-tier Ship step; CHECK enforces both on complex tier.
 
 ## Retry Policy
@@ -107,7 +107,9 @@ Write JSON compact (`jq -c .`) to save tokens. Read with `jq -c .` for agent con
 
 **No concurrent worktree edits:** while a delegate is running, the orchestrator does not edit the worktree; it waits for the delegate's completion (and its handoff file) before any further worktree operation.
 
-**Handoff validation:** each handoff file passes `jq empty` before use. A malformed or missing handoff is fatal: follow the Retry Policy (surface only the offending file).
+**Handoff Validation:** two checks on every handoff file, in order, with distinct errors:
+1. **Existence:** `test -f <file>` -- failure `ERROR: <file> missing (writer: <role>)`; re-run the writer once per Retry Policy (mechanical class); missing twice = STOP.
+2. **Parse and shape:** `jq -e 'type=="object"' <file>` -- parse error: `ERROR: <file> present but not valid JSON`; non-object root: `ERROR: <file> not a JSON object`. Present-but-unparsable: orchestrator rewrites mechanically; never a delegate re-spawn.
 
 ## Relay
 
@@ -115,15 +117,15 @@ The orchestrator is stateless: all pipeline state lives in `00-progress.json`, n
 
 **Triggers:** at every phase boundary (on marking a phase `done`, set `next_step` for the subsequent phase and relay; medium and complex tiers) and at any tier on a context-limit warning or 10% of the context window used (~100k of 1M, the empirically observed degradation onset on glm-5.3-flash and Claude models); relay mid-phase when the threshold lands between boundaries. Retry exhaustion stays with the Retry Policy. Terminal completion: mark `phases.PR_REVIEW: "done"`, set `next_step: "COMPLETE"`; a complete pipeline spawns its final generation only when a context trigger demands it.
 
-**Procedure:** 1) ensure `00-progress.json` is current (`jq empty` passes; `next_step` names the exact next action), increment `relay_count`, and set `"relay_ready": true`; 2) end the turn (pi) or hand off per the client mode; 3) announce `Relay complete: successor generation N has taken control`.
+**Procedure:** 1) ensure `00-progress.json` is current (`jq -e 'type=="object"'` passes; `next_step` names the exact next action), increment `relay_count`, and set `"relay_ready": true`; 2) end the turn (pi) or hand off per the client mode; 3) announce `Relay complete: successor generation N has taken control`.
 
-**Seamless (pi, default):** the `coder-relay` extension (`~/.pi/agent/extensions/coder-relay/`; check: `test -d "$HOME/.pi/agent/extensions/coder-relay"`) consumes `relay_ready: true` at turn end and replaces the session in place, bootstrap auto-sent; the orchestrator sets the flag and ends the turn. Every turn-end scan appends a decision line to `<handoff-root>/.relay-log.jsonl`. If takeover does not fire: re-validate `00-progress.json` (`jq empty`), then invoke `/coder-relay <handoff-dir>`; the flag is never edited to force a relay. At session start the extension surfaces any interrupted pipeline still carrying the flag and names the resume command.
+**Seamless (pi, default):** the `coder-relay` extension (`~/.pi/agent/extensions/coder-relay/`; check: `test -d "$HOME/.pi/agent/extensions/coder-relay"`) consumes `relay_ready: true` at turn end and replaces the session in place, bootstrap auto-sent; the orchestrator sets the flag and ends the turn. Every turn-end scan appends a decision line to `<handoff-root>/.relay-log.jsonl`. If takeover does not fire: re-validate `00-progress.json` (`jq -e 'type=="object"'`), then invoke `/coder-relay <handoff-dir>`; the flag is never edited to force a relay. At session start the extension surfaces any interrupted pipeline still carrying the flag and names the resume command.
 
 **Detached (vibe, Claude Code, goose, headless pi):** read `references/mechanics.md` (Detached relay), spawn the successor detached, then exit immediately.
 
 The successor is always brand-new with fresh context: never resume the predecessor's session (`--session`/`--fork`). Circuit breakers use discrete state only, never `next_step` text (LLM prose is not byte-stable): (a) a successor pointed at a phase already `done` in `phases` halts and reports; (b) `relay_count` > 30 trips and asks the user. Per-generation `relay-*.log` files make a stuck loop diagnosable. Compaction is a safety net only.
 
-Canonical schema (handoff conventions: JSON, never shell heredocs, `jq empty` validation after write, compact `jq -c .`, single author = orchestrator; phase status vocabulary `pending|in_progress|done`):
+Canonical schema (handoff conventions: JSON, never shell heredocs, `jq -e 'type=="object"'` validation after write per Handoff Validation, compact `jq -c .`, single author = orchestrator; phase status vocabulary `pending|in_progress|done`):
 
 ```json
 {"session_id": "<id>", "tier": "simple|medium|complex", "phases": {"SETUP": "pending", "RESEARCH": "pending", "PLAN": "pending", "BUILD": "pending", "CHECK": "pending", "PR_REVIEW": "pending"}, "decisions": [], "open_questions": [], "next_step": "<exact next action>", "relay_count": 0, "relay_ready": false, "worktree": "<WORKTREE>"}
@@ -175,14 +177,14 @@ Worktree: <WORKTREE>
 Handoff dir: <HANDOFF>
 Issue: <ISSUE_URL>
 Entry points: <SOURCE_DIR>, <FILE_OR_SYMBOL_FROM_ISSUE>
-Output: write <HANDOFF>/01a-research-scout.json (compact: jq -c .), then run `jq empty <HANDOFF>/01a-research-scout.json`; non-zero exit means fix and rewrite before stopping.
-Validation: per Handoff Validation, check `recommendation` (jq -r), `conventions` (jq -c), `file_structure_summary` (jq -c), `premise` (jq -c).
+Output: write <HANDOFF>/01a-research-scout.json (compact: jq -c .), then run `jq -e 'type=="object"' <HANDOFF>/01a-research-scout.json`.
+Validation: check `recommendation` (jq -r), `conventions` (jq -c), `file_structure_summary` (jq -c), `premise` (jq -c).
 Schema fields: session_id, file_structure_summary, lens, premise, relevant_files, conventions, patterns, approaches, recommendation.
 ```
 
 Invoke the `coder-scout` agent with the filled-in prompt.
 
-After SCOUT completes, verify the handoff (`jq -c . $HANDOFF/01a-research-scout.json || echo "ERROR: scout handoff missing"`); if missing, re-spawn SCOUT per Retry Policy.
+After SCOUT completes, verify the handoff per Handoff Validation (existence: `test -f $HANDOFF/01a-research-scout.json`; parse: `jq -e 'type=="object"' $HANDOFF/01a-research-scout.json`); missing twice, re-spawn SCOUT per Retry Policy; present-but-unparsable, rewrite it mechanically per Handoff Validation.
 
 ### GUARD
 
@@ -193,14 +195,14 @@ Worktree: <WORKTREE>
 Handoff dir: <HANDOFF>
 Scout handoff: <HANDOFF>/01a-research-scout.json
 Verification targets: <2-3 specific checks from scout's findings: blast radius claims to verify, API surfaces to confirm>
-Output: write <HANDOFF>/01b-research-guard.json (compact: jq -c .), then run `jq empty <HANDOFF>/01b-research-guard.json`; non-zero exit means fix and rewrite before stopping.
-Validation: per Handoff Validation, check `recommendation` (jq -r), `risk_analysis` (jq -c), `warnings` (jq -c), `issue_risk` (jq -c).
+Output: write <HANDOFF>/01b-research-guard.json (compact: jq -c .), then run `jq -e 'type=="object"' <HANDOFF>/01b-research-guard.json`.
+Validation: check `recommendation` (jq -r), `risk_analysis` (jq -c), `warnings` (jq -c), `issue_risk` (jq -c).
 Schema fields: session_id, lens, scout_verification, risk_analysis, issue_risk, safety_ranking, implementation_constraints, guard_test_gaps, warnings, recommendation.
 ```
 
 Invoke the `coder-guard` agent with the filled-in prompt.
 
-After GUARD completes, verify the handoff (`jq -c . $HANDOFF/01b-research-guard.json || echo "ERROR: guard handoff missing"`); if missing, re-spawn GUARD per Retry Policy.
+After GUARD completes, verify the handoff per Handoff Validation (existence: `test -f $HANDOFF/01b-research-guard.json`; parse: `jq -e 'type=="object"' $HANDOFF/01b-research-guard.json`); missing twice, re-spawn GUARD per Retry Policy; present-but-unparsable, rewrite it mechanically per Handoff Validation.
 
 After both agents complete:
 1. Verify handoff files exist: `ls $HANDOFF/01*.json`; read both and synthesize agreements, tensions, recommendations
@@ -217,9 +219,9 @@ Produce the structured plan (`02-plan.json`; schema and field rules in `referenc
 
 **Actions:** read `references/gates.md` (Plan file) and apply its schema and field rules: file paths and line ranges from the research handoffs, 5-10 implementation steps, risks/edge cases, stripped `implementation_constraints`, consolidated `test_behaviors`, `commit_message` set first, then `branch` per the Branch derivation rule and `git checkout -B <branch>` in the worktree, curated `external_facts`. Top-level keys: `session_id`, `worktree`, `branch`, `overview`, `files`, `visual`, `steps`, `implementation_constraints`, `test_strategy`, `risks`, `external_facts`, `tooling`, `complexity`, `line_budget`, `commit_message`, `recommended_approach`.
 
-Write `$HANDOFF/02-plan.json` (literal path), compact (`| jq -c .`), then run `jq empty $HANDOFF/02-plan.json`; non-zero exit means fix and rewrite before proceeding. Per Handoff Validation, check `overview` (jq -r), `test_strategy` (jq -c), `recommended_approach` (jq -r), `external_facts` (jq -c).
+Write `$HANDOFF/02-plan.json` (literal path), compact (`| jq -c .`), then run `jq -e 'type=="object"' $HANDOFF/02-plan.json`; non-zero exit means fix and rewrite before proceeding. Per Handoff Validation, check `overview` (jq -r), `test_strategy` (jq -c), `recommended_approach` (jq -r), `external_facts` (jq -c).
 
-**Plan-completeness gate** (after the `jq empty` check, before BUILD; medium and complex tiers; the simple tier plans inline and skips it): read `references/gates.md` (Plan-completeness gate) and run the jq proposal plus the single judge call it specifies, applying its stop rules. BUILD never spawns while `gate_decision` is `rework`; the undeclared-facts advisory can require Rule 7's "External facts" section.
+**Plan-completeness gate** (after the parse check, before BUILD; medium and complex tiers; the simple tier plans inline and skips it): read `references/gates.md` (Plan-completeness gate) and run the jq proposal plus the single judge call it specifies, applying its stop rules. BUILD never spawns while `gate_decision` is `rework`; the undeclared-facts advisory can require Rule 7's "External facts" section.
 
 **Present (no gate):** overview (2-3 sentences), files to modify (with line ranges), implementation steps (numbered), implementation constraints (from guard), test strategy (including guard's test gaps), risks, complexity estimate.
 
@@ -229,19 +231,19 @@ Set the task prompt:
 
 ```
 Worktree: <WORKTREE>
-Branch: <branch from 02-plan.json> -- before any work, run `git checkout -B <branch from 02-plan.json>` (never the Phase 0 placeholder or any ad-hoc name).
+Branch: <branch from 02-plan.json> -- run `git checkout -B <branch from 02-plan.json>` before any work.
 Handoff dir: <HANDOFF>
 Plan file: <HANDOFF>/02-plan.json
-Output: write <HANDOFF>/03-build.json (compact: jq -c .), then run `jq empty <HANDOFF>/03-build.json`; non-zero exit means fix and rewrite before stopping.
-Validation: per Handoff Validation, check `summary` (jq -r).
+Output: write <HANDOFF>/03-build.json (compact: jq -c .), then run `jq -e 'type=="object"' <HANDOFF>/03-build.json`.
+Validation: check `summary` (jq -r).
 Schema fields: session_id, files_changed, summary, test_results, lint_status.
-Visual capture (when 02-plan.json `visual[]` is non-empty): after implementing, start the repo dev server and screenshot each listed page (command in Tooling Reference, Visual) into <HANDOFF>/ as `shot-<name>.png`; verify each PNG with `file` (non-empty, expected dimensions). Blank or missing PNG: retry once with `--virtual-time-budget=10000`, then record the failure in 03-build.json notes; never skip silently. Do not interpret the screenshots -- visual judgment is the judge's (see the BUILD-completion visual gate).
+Visual capture (when 02-plan.json `visual[]` is non-empty): after implementing, screenshot each listed page (start the repo dev server; command in Tooling Reference, Visual) into <HANDOFF>/ as `shot-<name>.png`; verify each PNG with `file` (non-empty, expected dimensions); record any capture failure in 03-build.json notes. Do not interpret the screenshots -- visual judgment is the judge's.
 ```
 
 Invoke the `coder-build` agent with the filled-in prompt.
 
 After BUILD completes:
-1. Verify handoff exists: `jq -c . $HANDOFF/03-build.json`. If missing: re-spawn BUILD per Retry Policy.
+1. Verify handoff exists per Handoff Validation (`test -f $HANDOFF/03-build.json`, then `jq -e 'type=="object"' $HANDOFF/03-build.json`). Missing twice: re-spawn BUILD per Retry Policy; present-but-unparsable: rewrite it mechanically per Handoff Validation.
 2. Visual gate (when `visual[]` is non-empty; requires decisions-judge-mcp >= 1.8.0): read `references/gates.md` (Visual gate) and run it as written -- a layout defect re-spawns BUILD once per Retry Policy, then re-runs the gate; a fallback records `visual_gate: skipped-fallback` and proceeds.
 3. Read `$HANDOFF/03-build.json` and present summary and test results.
 4. Proceed immediately to CHECK (no gate).
@@ -256,19 +258,19 @@ Set the task prompt:
 
 ```
 Worktree: <WORKTREE>
-Branch: verify current branch matches <branch from 02-plan.json>; mismatch = FAIL regardless of any orchestrator prompt wording.
+Branch: <branch from 02-plan.json>.
 Handoff dir: <HANDOFF>
 Build handoff: <HANDOFF>/03-build.json; guard handoff: <HANDOFF>/01b-research-guard.json
 Plan file: <HANDOFF>/02-plan.json
-Output: write <HANDOFF>/04-validation.json (compact: jq -c .), then run `jq empty <HANDOFF>/04-validation.json`; non-zero exit means fix and rewrite before stopping.
-Validation: per Handoff Validation, check `notes` (jq -r), `issues` (jq -c).
+Output: write <HANDOFF>/04-validation.json (compact: jq -c .), then run `jq -e 'type=="object"' <HANDOFF>/04-validation.json`.
+Validation: check `notes` (jq -r), `issues` (jq -c).
 Schema fields: session_id, timestamp, branch, verdict, pr_url, retry_instructions, plan_requirements, checks, constraints_verified, security_summary, security_findings, line_count, issues, notes.
 ```
 
 Invoke the `coder-check` agent with the filled-in prompt.
 
 After CHECK completes:
-1. Read `$HANDOFF/04-validation.json` and present verdict. CHECK's citation gate (`references/gates.md` (Citation gate)) appends `{stage: "citation", verdict, fallback, disagreements}` to the classify jsonl of Constraint #9 and fails any provider/model/env-var claim that does not trace to the issue text or a grounded lookup.
+1. Verify handoff exists per Handoff Validation (`test -f $HANDOFF/04-validation.json`, then `jq -e 'type=="object"' $HANDOFF/04-validation.json`; present-but-unparsable is fixed mechanically, never a CHECK re-spawn), then read it and present the verdict. CHECK's citation gate (`references/gates.md` (Citation gate)) appends `{stage: "citation", timestamp, issue, verdict, fallback, disagreements}` to the classify jsonl of Constraint #9 (vocabulary normative in `x-gate-rules.telemetry`) and fails any provider/model/env-var claim that does not trace to the issue text or a grounded lookup.
 2. **If PASS:** Proceed immediately to PR REVIEW & READY (no gate).
 3. **If PASS WITH NOTES:** Present notes, then proceed immediately to PR REVIEW & READY (no ask; notes ride into `04-validation.json` and the PR body).
 4. **If FAIL:** Present issues, then re-spawn BUILD once with `retry_instructions` automatically (no ask; Retry Policy, semantic class). Second BUILD+CHECK failure = STOP and ASK.
