@@ -145,8 +145,17 @@ else
     fi
 fi
 
+# A stub pinned before ci-local.sh existed has nothing to run (its CI does not
+# run it either); skip until Renovate bumps the pin.
+if [[ ! -f "$golden/scripts/ci-local.sh" ]]; then
+    echo "NOTICE: golden ${golden_sha:0:7} predates scripts/ci-local.sh; skipping ci-local"
+    exit 0
+fi
+
 blocked=0
-for range in "${ranges[@]}"; do
+# Guard against an empty range list (e.g. deletion-only pushes): bash 3.2
+# treats expansion of an empty array as an unbound variable under set -u.
+for range in ${ranges[@]+"${ranges[@]}"}; do
     if ! "$golden/scripts/ci-local.sh" --range "$range"; then
         blocked=1
     fi
