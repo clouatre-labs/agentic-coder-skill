@@ -1,5 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+# Git exports GIT_DIR to hooks in linked worktrees; it would override every
+# `git -C <golden clone>` below. The hook runs at the worktree root, so git
+# still finds the pushing repository without it.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 
 # Protected branches pattern
 PROTECTED_BRANCHES="^(main|master|release/.*)$"
