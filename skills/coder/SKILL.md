@@ -7,7 +7,7 @@ description: >-
   (#N or URL), to take a multi-step code change through to a pull request, or to resume a
   coder session. Not for one-line edits, questions about the codebase, or repositories
   without a GitHub remote.
-compatibility: Requires git, jq, gh, decisions-judge MCP
+compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq; decisions-judge MCP optional
 metadata:
   version: "3.34.4"
   type: orchestration
