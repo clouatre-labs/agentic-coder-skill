@@ -121,27 +121,25 @@ if [[ "$origin_url" == *"clouatre-labs/.github"* ]]; then
         exit 0
     fi
 else
-    cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/ci-local/golden"
-    golden="$cache_root/$golden_sha"
+    # Read the pinned golden commit from the local clone through git: objects
+    # are verified against the SHA, and no network is needed once the commit
+    # is local. Without a local clone, keep a bare clone in the cache.
+    cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/ci-local"
+    golden_repo="$HOME/git/clouatre-labs/.github"
+    if ! git -C "$golden_repo" rev-parse --git-dir >/dev/null 2>&1; then
+        golden_repo="$cache_root/golden.git"
+        [[ -d "$golden_repo" ]] || git clone -q --bare https://github.com/clouatre-labs/.github "$golden_repo" \
+            || { echo "NOTICE: cannot clone clouatre-labs/.github; skipping ci-local"; exit 0; }
+    fi
+    golden="$cache_root/golden/$golden_sha"
     if [[ ! -d "$golden" ]]; then
-        mkdir -p "$cache_root"
-        tmp_dir=$(mktemp -d "${cache_root}/.dl.XXXXXX")
-        tarball="$tmp_dir/golden.tar.gz"
-        if ! curl -fsSL --proto '=https' "https://codeload.github.com/clouatre-labs/.github/tar.gz/$golden_sha" -o "$tarball"; then
-            echo "NOTICE: failed to download golden tree at $golden_sha; skipping ci-local"
-            exit 0
-        fi
-        if [[ ! -s "$tarball" ]] || ! tar tzf "$tarball" >/dev/null 2>&1; then
-            echo "NOTICE: downloaded golden tree at $golden_sha is not a valid tar.gz; skipping ci-local"
-            exit 0
-        fi
-        extract_dir="$tmp_dir/extract"
-        mkdir -p "$extract_dir"
-        tar xzf "$tarball" -C "$extract_dir"
-        inner=$(find "$extract_dir" -mindepth 1 -maxdepth 1 -type d | head -1)
-        mv "$inner" "$cache_root/.staging-$golden_sha"
-        mv "$cache_root/.staging-$golden_sha" "$golden"
-        rm -rf "$tmp_dir"
+        git -C "$golden_repo" cat-file -e "${golden_sha}^{commit}" 2>/dev/null \
+            || git -C "$golden_repo" fetch -q origin "$golden_sha" \
+            || { echo "NOTICE: cannot fetch golden ${golden_sha:0:7}; skipping ci-local"; exit 0; }
+        mkdir -p "$cache_root/golden"
+        tmp_dir=$(mktemp -d "$cache_root/golden/.x.XXXXXX")
+        git -C "$golden_repo" archive "$golden_sha" | tar -x -C "$tmp_dir"
+        mv "$tmp_dir" "$golden" 2>/dev/null || rm -rf "$tmp_dir"
     fi
 fi
 
