@@ -9,8 +9,9 @@ Usage:
 Scope: a coder session is a formal coder run: a pi session that invoked the coder
 skill (read coder/SKILL.md, or a user prompt naming the coder skill), spawned
 coder-* delegates or wrote coder handoffs, and ran the skill's mandatory tier
-classification (a tier recorded in handoffs or the transcript, or a judge call
-with a tier question). Invoking sessions that skipped classification (research,
+classification (a tier recorded in handoffs or the transcript, an `hwo gate tier`
+call, or a pre-hwo judge call with a tier question). Handoffs are read from
+<repo>/.git/hwo/<id>/ and the pre-hwo <repo>/.git/coder-handoffs/<id>/. Invoking sessions that skipped classification (research,
 reviews, follow-ups, single-phase experiments) are reported as informal and
 excluded, with their PRs. Its cost is the orchestrator's messages from
 the invocation onward plus every coder-* delegate it spawned, using pi's own
@@ -47,7 +48,7 @@ ROLE_MARKERS = {
 SKILL_PATH = "coder/SKILL.md"
 SKILL_MARKER = "## Phase 0: SETUP"
 SKILL_PROMPT = re.compile(r"\bcoder skill\b|skill:coder\b", re.IGNORECASE)
-SID = re.compile(r"coder-handoffs/(\d{10})")
+SID = re.compile(r"(?:hwo|coder-handoffs)/(\d{10})")
 PR_URL = re.compile(r"https://github\.com/([\w.-]+)/([\w.-]+)/pull/(\d+)")
 TIERS = ("simple", "medium", "complex")
 # tier as written by the orchestrator (02-plan.json, 00-progress.json, coder-log line)
@@ -123,6 +124,8 @@ def parse_session(path):
                     for value in args.values():
                         if isinstance(value, str):
                             s["tiers"].update(TIER_WRITE.findall(value))
+                    if "hwo gate tier" in call:
+                        s["tier_judged"] = True
                     if "judge" in (c.get("name") or "") and any(
                         str(q).startswith("tier") for q in (args.get("questions") or {})
                     ):
@@ -147,7 +150,9 @@ def load_json(path):
 def handoff_index(repos_root):
     """Map run id -> (tier, pr_url) from handoff files under repos_root."""
     index = {}
-    for d in sorted(glob.glob(f"{repos_root}/*/*/.git/coder-handoffs/*/")):
+    dirs = glob.glob(f"{repos_root}/*/*/.git/hwo/*/")
+    dirs += glob.glob(f"{repos_root}/*/*/.git/coder-handoffs/*/")
+    for d in sorted(dirs):
         tier, pr = "unknown", None
         for name, key in (("02-plan.json", "complexity"), ("00-progress.json", "tier")):
             try:
