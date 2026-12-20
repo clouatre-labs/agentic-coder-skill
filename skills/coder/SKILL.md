@@ -7,9 +7,9 @@ description: >-
   (#N or URL), to take a multi-step code change through to a pull request, or to resume a
   coder session. Not for one-line edits, questions about the codebase, or repositories
   without a GitHub remote.
-compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq, hwo >= 0.2.0
+compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq, hwo >= 0.2.2
 metadata:
-  version: "3.35.1"
+  version: "3.35.2"
   type: orchestration
 ---
 
@@ -135,7 +135,7 @@ Canonical schema (handoff conventions: JSON, never shell heredocs, Handoff Valid
 Check the hwo version, then create or resume the session. Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
 
 ```bash
-v=$(hwo --version | cut -d' ' -f2); [ "$(printf '%s\n' 0.2.0 "$v" | sort -V | head -1)" = 0.2.0 ] || echo "ERROR: hwo >= 0.2.0 required (brew upgrade clouatre-labs/tap/hwo)"
+v=$(hwo --version | cut -d' ' -f2); [ "$(printf '%s\n' 0.2.2 "$v" | sort -V | head -1)" = 0.2.2 ] || echo "ERROR: hwo >= 0.2.2 required (brew upgrade clouatre-labs/tap/hwo)"
 hwo session new --issue <N>            # one --issue per issue; issue-less task: --task "<task text>"
 hwo session resume <SESSION_ID>        # resume: reattaches worktree and branch as-is, never resets
 ```
