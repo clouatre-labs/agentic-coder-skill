@@ -1,4 +1,4 @@
-# Vibe agent fragment for coder-build (generates config/vibe/agents/coder-build.toml).
+# Vibe agent fragment for coder-build (generates agents/vibe/coder-build.toml).
 # active_model + [models] thinking override emitted by the generator: effort policy is self-contained per agent, parity with pi/goose frontmatter (maintainer workaround, mistralai/mistral-vibe#1501). When #1501 ships first-class per-agent thinking, switch to the native key. Pinned level wins over /thinking.
 agent_type: subagent
 display_name: Coder Build

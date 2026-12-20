@@ -1,9 +1,11 @@
-# Vibe agent fragment for coder-scout (generates config/vibe/agents/coder-scout.toml).
+# Vibe agent fragment for coder-scout (generates agents/vibe/coder-scout.toml).
 # active_model + [models] thinking override emitted by the generator: effort policy is self-contained per agent, parity with pi/goose frontmatter (maintainer workaround, mistralai/mistral-vibe#1501). When #1501 ships first-class per-agent thinking, switch to the native key. Pinned level wins over /thinking.
 agent_type: subagent
 display_name: Coder Scout
 description: Creative exploration agent for codebase research. Deeply analyzes code structure, conventions, ecosystem, and proposes 2-3 solution approaches.
 safety: neutral
+# mistral-5-0-flash is a preview model; catalog id preferred over alias; A/B on scout only (issue #1499).
+model: mistral-5-0-flash
 enabled_tools:
   # Web search and grounded content (llm_context validated 11/12 vs 7/12 web_search on fact freshness, 2026-11 eval)
   - brave_brave_web_search

@@ -128,7 +128,12 @@ if command -v betterleaks &>/dev/null; then
     else
         SECRETS_ARGS=()
     fi
-    SECRETS_SCAN=(betterleaks git --staged --verbose)
+    # betterleaks 1.10.1 has no --staged flag; scan the staged patch text
+    # instead (same detection semantics as gitleaks --staged).
+    STAGED_PATCH="$(mktemp)"
+    trap 'rm -f "$STAGED_PATCH"' EXIT
+    git diff --cached >"$STAGED_PATCH"
+    SECRETS_SCAN=(betterleaks "$STAGED_PATCH")
     if ! "${SECRETS_SCAN[@]}" "${SECRETS_ARGS[@]}"; then
         echo "BLOCKED: ${SECRETS_SCAN[0]} detected secrets in staged changes"
         echo "Bypass with caution: git commit --no-verify"
@@ -170,10 +175,10 @@ if command -v bun &>/dev/null; then
                     }' | paste -sd, -)
             fi
             # Issue lines ("file:line:col error MDxxx ..."; format is
-            # version-pinned to markdownlint-cli2@0.23.2) are written to
+            # version-pinned to markdownlint-cli2@0.24.2) are written to
             # stderr, so capture both streams and keep only issues whose
             # line is in the added-line set.
-            OUT=$(bunx markdownlint-cli2@0.23.2 --config "$MDLINT_FALLBACK" ":$f" 2>&1 || true)
+            OUT=$(bunx markdownlint-cli2@0.24.2 --config "$MDLINT_FALLBACK" ":$f" 2>&1 || true)
             HITS=$(printf '%s\n' "$OUT" | awk -v added="$ADDED" '
                 BEGIN {
                     n = split(added, lines, ",")
