@@ -1,5 +1,5 @@
 # Vibe agent fragment for coder-check (generates agents/vibe/coder-check.toml).
-# active_model + [models] thinking override emitted by the generator: effort policy is self-contained per agent, parity with pi/goose frontmatter (maintainer workaround, mistralai/mistral-vibe#1501). When #1501 ships first-class per-agent thinking, switch to the native key. Pinned level wins over /thinking.
+# active_model + [[models]] whole-model preset (name + provider + alias, required since vibe 3.x orphan-drop of override-only entries) emitted by the generator: effort policy is self-contained per agent, parity with pi/goose frontmatter (maintainer workaround, mistralai/mistral-vibe#1501). When #1501 ships first-class per-agent thinking, switch to the native key. Pinned level wins over /thinking.
 agent_type: subagent
 display_name: Coder Check
 description: Validates implementation matches plan requirements. Security gate and compliance checker.
