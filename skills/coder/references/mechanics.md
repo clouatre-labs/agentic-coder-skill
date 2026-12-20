@@ -2,7 +2,7 @@
 
 ## Session listing and resume (SETUP, user-invoked)
 
-To list or resume sessions, run `find $(git rev-parse --path-format=absolute --git-common-dir)/coder-handoffs -mindepth 1 -maxdepth 1 -type d` and for each dir show its `02-plan.json` overview field and, when present, the `00-progress.json` `next_step` next to the overview via `jq -r '.overview // empty' 02-plan.json 2>/dev/null` plus `jq -r '.next_step // empty' 00-progress.json`, regardless of whether a matching `.worktrees/<sid>` still exists.
+`hwo session list` prints each session's id, worktree presence, branch, first unfinished `phase` and `pr_url`; resume one with `hwo session resume <id>`.
 
 ## Provider fallback (Retry Policy)
 
@@ -39,10 +39,6 @@ Without a detached successor the old window stays open; close it once the succes
 
 ## Manual worktree GC (user-invoked only, never run as part of any phase)
 
-```bash
-git worktree list --porcelain   # review before removing anything
-git worktree remove .worktrees/<sid> && git branch -D <branch>   # per merged session
-find $(git rev-parse --path-format=absolute --git-common-dir)/coder-handoffs -mindepth 1 -maxdepth 1 -type d -mtime +3   # stale handoffs, delete by name
-```
+Run `hwo session list`, then `hwo session clean <id>` per merged session; it refuses (exit 1) a dirty or unmerged session unless `--force`, and `--purge` also deletes the session dir.
 
 Own-session cleanup after a merged PR (branch and worktree of this session only) stays in `SKILL.md` Phase 5.

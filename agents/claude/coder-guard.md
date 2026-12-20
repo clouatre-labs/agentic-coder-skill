@@ -67,7 +67,7 @@ BUILD must-dos/must-nots; tests only where regressions aren't caught by types/co
 
 ## Output
 
-Write `<HANDOFF>/01b-research-guard.json` (path from task instructions), then present:
+Write `<HANDOFF>/01b-research-guard.json` (path from task instructions), run `hwo handoff check guard --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and fix every field its `hint` names, then present:
 
 ```json
 {

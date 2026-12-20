@@ -37,7 +37,7 @@ git branch --show-current && git status
 ```
 
 Branch: run `git checkout -B <branch from 02-plan.json>` before any work (per your task prompt).
-If 04-validation.json has FAIL verdict, address those issues first.
+If 04-validation.json has `fail` verdict, address those issues first.
 
 ## Phase 2: Implement
 
@@ -69,7 +69,7 @@ bun run biome format . && bun run biome check . && bun test
 
 ## Output
 
-Write `<HANDOFF>/03-build.json` (path from task instructions), then present:
+Write `<HANDOFF>/03-build.json` (path from task instructions), run `hwo handoff check build --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and fix every field its `hint` names, then present:
 
 ```json
 {

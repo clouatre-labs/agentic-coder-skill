@@ -4,8 +4,8 @@ display_name = "Coder Scout"
 description = "Creative exploration agent for codebase research. Deeply analyzes code structure, conventions, ecosystem, and proposes 2-3 solution approaches."
 safety = "neutral"
 enabled_tools = ["brave_brave_web_search", "brave_brave_llm_context", "read_file", "write_file", "grep", "bash"]
-active_model = "zai-glm-5-3-flash"
+active_model = "mistral-5-0-flash"
 system_prompt_id = "coder-scout"
 
-[models."zai-glm-5-3-flash"]
+[models."mistral-5-0-flash"]
 thinking = "low"

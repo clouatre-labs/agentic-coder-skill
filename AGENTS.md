@@ -27,19 +27,16 @@ shell hooks, not compiled code.
 - PR labels use the repo's Conventional-Commit-aligned label set: `feature`,
   `enhancement`, `bug`, `documentation`, `refactor`, `chore`, `ci`, `security`
   (note `feature`, never the Conventional-Commit type `feat`)
-- Agent files are generated: edit `tools/agents/{pi,claude,goose}-coder-*.yaml` (harness
-  frontmatter) and `agents-shared/coder-*.md` (shared body), then run
-  `scripts/generate-coder-agents.sh --write`. Never hand-edit `agents/{pi,claude,goose}/*`;
-  CI fails on drift (`--check`)
-- Bump the version in `skills/coder/SKILL.md` for any behavioral change
-  to the pipeline
-- The `decisions-judge` MCP server is an external dependency of the skill: tier
-  classification and the gates call the `judge` tool (bin `decisions-judge-mcp`; source
-  `clouatre-labs/decisions-judge-mcp`, published on npm), which transits Cloudflare
-  Workers AI (the Clef provider) with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
-  from the shell env (never committed, never written to files or handoffs). Every judge
-  path must keep its deterministic inline fallback; this repo documents only the judge's
-  contract (`skills/coder/SKILL.md`, Constraints #9–#10 and Handoff Validation)
+- Agent files under `agents/` are generated from `tools/agents/` and `agents-shared/`;
+  CI fails on drift (`scripts/generate-coder-agents.sh --check`)
+- Runtime files (skill, references, agents, `tools/agents/`, generator, hooks, relay
+  extension, `githooks/`) are synced from the maintainer's dotfiles by its
+  `scripts/sync-mirror.sh`; never edit them here, since the next sync overwrites them
+- The [`hwo`](https://github.com/clouatre-labs/hwo) CLI is an external dependency of
+  the skill: sessions, handoff validation, tier classification and the gates run
+  through it (minimum version in the `compatibility` field of `skills/coder/SKILL.md`);
+  its gates transit Cloudflare Workers AI (Clef) with `CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID` from the shell env, never committed or written to handoffs
 
 ## Testing
 

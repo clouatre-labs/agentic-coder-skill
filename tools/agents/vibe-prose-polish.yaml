@@ -1,4 +1,4 @@
-# Vibe agent fragment for prose-polish (generates config/vibe/agents/prose-polish.toml).
+# Vibe agent fragment for prose-polish (generates agents/vibe/prose-polish.toml).
 # active_model + [models] thinking override emitted by the generator (see other vibe fragments; mistralai/mistral-vibe#1501 workaround).
 agent_type: subagent
 display_name: Prose Polish

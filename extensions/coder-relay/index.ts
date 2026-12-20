@@ -7,7 +7,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
  * Coder relay - seamless orchestrator takeover for the coder skill.
  *
  * The coder skill's relay procedure writes pipeline state to
- * `<git-common-dir>/coder-handoffs/<session-id>/00-progress.json`. When the
+ * `<git-common-dir>/hwo/<session-id>/00-progress.json`. When the
  * orchestrator wants a takeover it sets the discrete `relay_ready: true` flag
  * in that file and ends its turn. On `agent_end` this extension checks for the
  * flag (no baselines, no increment inference), dispatches the `/coder-relay`
@@ -42,7 +42,7 @@ export default function coderRelay(pi: ExtensionAPI): void {
 				encoding: "utf8",
 				stdio: ["ignore", "pipe", "ignore"],
 			}).trim();
-			return commonDir ? join(commonDir, "coder-handoffs") : null;
+			return commonDir ? join(commonDir, "hwo") : null;
 		} catch {
 			return null;
 		}

@@ -8,7 +8,7 @@
 #
 #   nohup vibe -p "<bootstrap>" > "$HANDOFF/relay-<N>.log" 2>&1 &
 #
-# Design mirrors config/pi/agent/extensions/coder-relay/index.ts: discrete-flag
+# Design mirrors extensions/coder-relay/index.ts: discrete-flag
 # matching only (never string-compare next_step), flag consumed before spawn so
 # a failed spawn never re-triggers, one decision line per takeover appended to
 # <handoff-root>/.relay-log.jsonl. Fail-open: any error exits 0 with empty
@@ -26,7 +26,7 @@ cwd=$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null)
 
 common_dir=$(git -C "$cwd" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
 [ -n "$common_dir" ] || exit 0
-root="$common_dir/coder-handoffs"
+root="$common_dir/hwo"
 [ -d "$root" ] || exit 0
 
 for dir in "$root"/*/; do
