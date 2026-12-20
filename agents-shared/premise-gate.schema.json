@@ -65,7 +65,7 @@
     "citation_gate": {
       "question": "Is each path:line citation verifiable at that exact anchor in the worktree?",
       "polarity": "same polarity; noul here never stops the run",
-      "never_create_fail": "the judge may confirm or soften a mechanical 'fail', never create one; the shell check is the only 'fail' producer",
+      "never_create_fail": "the judge may confirm or soften a mechanical FAIL, never create one; the shell check is the only FAIL producer",
       "disagreement_rule": "judge verdict contradicting the mechanical verdict on an anchor: surfaced at presentation",
       "fallback": "never fatal; triggers: judge unavailable/API failure/{fallback: true} envelope -> mechanical check's verdict stands, log fallback: true; verdict vocabulary is x-gate-rules.telemetry.verdict_enum (pass|pass_with_notes|fail), never free text",
       "claim_support": "one batched noul question per report: does each citation's content support its claim? Provider/model/env-var claims (SDK string literals, URLs/endpoints, process.env.* keys) are first-class; grounding sources: issue text, authoritative vendor source, or accepted artifact recorded in a handoff -- junk or third-party-only results do not ground; low noul on any anchor = disagreement surfaced at presentation",
@@ -100,6 +100,7 @@
       },
       "judge_skip_streak": "normative fix (issue #1459): only rows from real judge calls count toward the last-20-confirm streak -- a tier row counts only when judge_skipped != true and fallback != true; skipped and fallback rows are excluded from the streak sample (they always record confirm, so including them makes the rule fire spuriously and never reset)",
       "visual_gate_coordination": "issue #1279: the same calibrate mode (scripts/validate-coder-log.js --calibrate) serves visual-gate wording calibration -- stage:'visual' rows carry noul_max (noul margins per question) and join the same report bands; extend, never duplicate",
+      "accept_threshold": 0.9,
       "hold_threshold": 0.3,
       "rules": "default: choice maps directly (confirm stays; promote/demote move one tier, clamp to ladder). confidence < hold_threshold override: demote holds the proposed tier (gate_decision hold); confirm promotes one tier (gate_decision escalate); promote maps directly (invariant per `purpose`: uncertainty only moves up).",
       "example": "proposed_tier=simple, answer=confirm, confidence=0.26 -> tier=medium, gate_decision=escalate; run the escalated tier without re-litigating",
