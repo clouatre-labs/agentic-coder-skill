@@ -7,5 +7,8 @@ enabled_tools = ["brave_brave_web_search", "read_file", "write_file", "grep", "b
 active_model = "zai-glm-5-3-flash"
 system_prompt_id = "coder-check"
 
-[models."zai-glm-5-3-flash"]
+[[models]]
+name = "zai-glm-5-3-flash"
+provider = "mistral"
+alias = "zai-glm-5-3-flash"
 thinking = "low"

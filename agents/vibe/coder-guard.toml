@@ -7,5 +7,8 @@ enabled_tools = ["brave_brave_web_search", "brave_brave_llm_context", "read_file
 active_model = "zai-glm-5-3-flash"
 system_prompt_id = "coder-guard"
 
-[models."zai-glm-5-3-flash"]
+[[models]]
+name = "zai-glm-5-3-flash"
+provider = "mistral"
+alias = "zai-glm-5-3-flash"
 thinking = "low"

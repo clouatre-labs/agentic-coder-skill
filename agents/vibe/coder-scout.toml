@@ -7,5 +7,8 @@ enabled_tools = ["brave_brave_web_search", "brave_brave_llm_context", "read_file
 active_model = "mistral-5-0-flash"
 system_prompt_id = "coder-scout"
 
-[models."mistral-5-0-flash"]
+[[models]]
+name = "mistral-5-0-flash"
+provider = "mistral"
+alias = "mistral-5-0-flash"
 thinking = "low"

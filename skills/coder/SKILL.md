@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq, hwo, furet
 metadata:
-  version: "3.35.4"
+  version: "3.35.5"
   type: orchestration
 ---
 
@@ -253,10 +253,10 @@ After CHECK completes:
 
 Read `pr_url` from `$HANDOFF/04-validation.json`. No `pr_url`: CHECK failed, **ASK** user.
 
-`pr_url` present: CHECK created draft PR (or the medium-tier Ship step did). Run the furet review gate: `furet review --base <base>` (base from `02-plan.json`; `--base` alone diffs base...HEAD three-dot against the merge base), waiting asynchronously per Retry Policy.
+`pr_url` present: CHECK created draft PR (or the medium-tier Ship step did). Run the furet review gate: `git fetch -p`, then `furet review --base "origin/$(gh pr view <PR_URL> --json baseRefName -q .baseRefName)"` (`--base` alone diffs base...HEAD three-dot against the merge base), waiting asynchronously per Retry Policy.
 - Exit 0: `gh pr ready <PR_URL>`. Present branch, PR URL, files changed, review summary.
 - Exit 1: write the findings into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, then re-run the gate; a second exit 1: STOP and ASK user.
-- Exit 2 (environment error): record `review_gate: skipped-fallback` in `00-progress.json` decisions and proceed.
+- Exit 2 (environment error): `git fetch -p` and rerun once; a second exit 2: STOP and ASK user, never `gh pr ready`.
 
 **CI gate:** after `gh pr ready`, wait on `gh pr checks <PR_URL> --watch` asynchronously per Retry Policy. Green: report done. Red: write failing check names into `04-validation.json` as `retry_instructions` and re-run BUILD+CHECK per Retry Policy.
 
