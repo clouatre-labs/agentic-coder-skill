@@ -7,9 +7,9 @@ description: >-
   (#N or URL), to take a multi-step code change through to a pull request, or to resume a
   coder session. Not for one-line edits, questions about the codebase, or repositories
   without a GitHub remote.
-compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq, hwo >= 0.2.2
+compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq, hwo, furet
 metadata:
-  version: "3.35.2"
+  version: "3.35.3"
   type: orchestration
 ---
 
@@ -132,15 +132,14 @@ Canonical schema (handoff conventions: JSON, never shell heredocs, Handoff Valid
 
 **Issue gate:** when the request cites an issue, confirm the issue URL's owner/repo matches this repo's `origin` (a bare `#N` resolves to it); mismatch: STOP and ask. Never work in a different repo unless the user explicitly names it.
 
-Check the hwo version, then create or resume the session. Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
+Create or resume the session. An outdated `hwo` fails here on its own (exit 2 with a hint naming the fix); there is no version floor in this skill. Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
 
 ```bash
-v=$(hwo --version | cut -d' ' -f2); [ "$(printf '%s\n' 0.2.2 "$v" | sort -V | head -1)" = 0.2.2 ] || echo "ERROR: hwo >= 0.2.2 required (brew upgrade clouatre-labs/tap/hwo)"
 hwo session new --issue <N>            # one --issue per issue; issue-less task: --task "<task text>"
 hwo session resume <SESSION_ID>        # resume: reattaches worktree and branch as-is, never resets
 ```
 
-Version error: STOP. Store the printed `session` as SESSION_ID, `worktree` as WORKTREE and `dir` as HANDOFF (absolute paths). The worktree starts on the placeholder branch `feat/session-<SESSION_ID>`.
+On setup failure, STOP. Store the printed `session` as SESSION_ID, `worktree` as WORKTREE and `dir` as HANDOFF (absolute paths). The worktree starts on the placeholder branch `feat/session-<SESSION_ID>`.
 
 **Branch derivation (single source of truth):** from `commit_message`, strip the `type(scope): ` prefix and slugify the subject to kebab-case (lowercase, non-alphanumeric runs to `-`); with issue `#N`, prefix `N-`; cap total length at 50 chars (trim trailing `-`). Fallback (no derivable subject): `N-<slugified-issue-title>`. Recorded once in `02-plan.json`'s `branch` field; downstream phases read it from there. The placeholder branch is pre-plan scaffolding only -- never a PR branch.
 

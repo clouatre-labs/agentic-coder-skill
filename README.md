@@ -27,7 +27,8 @@ and [The AI SDLC Governance Stack](https://clouatre.ca/posts/ai-sdlc-governance-
 ## Requirements
 
 The skill's `compatibility` field in [`skills/coder/SKILL.md`](skills/coder/SKILL.md)
-is the authoritative list of harnesses, tools and minimum versions. The pipeline runs
+is the authoritative list of harnesses and tools; keep `hwo` current, since the skill
+carries no version floor and an outdated binary fails at setup with its own fix hint. The pipeline runs
 on the [`hwo`](https://github.com/clouatre-labs/hwo) CLI, which manages session
 worktrees, validates JSON handoffs and calls the decision gates:
 
