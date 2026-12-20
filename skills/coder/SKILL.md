@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq, hwo, furet
 metadata:
-  version: "3.35.3"
+  version: "3.35.4"
   type: orchestration
 ---
 
@@ -104,7 +104,7 @@ Write JSON compact to save tokens. Read with `jq -c .` for agent context, `jq .`
 
 **No concurrent worktree edits:** while a delegate is running, the orchestrator does not edit the worktree; it waits for the delegate's completion (and its handoff file) before any further worktree operation.
 
-**Handoff Validation:** after every handoff write, and after each delegate completes, run `hwo handoff check <stage> --session <SESSION_ID>` (stages `progress`, `scout`, `guard`, `plan`, `build`, `check`). Exit 2 `error: missing`: re-spawn the author once (mechanical class); missing twice = STOP. Exit 2 `error: invalid`: fix every field the `hint` names per Retry Policy.
+**Handoff Validation:** after every handoff write, and after each delegate completes, run `hwo handoff check <stage> --session <SESSION_ID>` (stages `progress`, `scout`, `guard`, `plan`, `build`, `check`). Exit 2 `error: missing`: re-spawn the author once (mechanical class); missing twice = STOP. Exit 2 `error: invalid`: per Retry Policy, fix the field the `hint` names and rerun until it exits 0 (the hint names one field at a time).
 
 ## Relay
 

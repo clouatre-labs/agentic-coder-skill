@@ -73,7 +73,7 @@ Generate approaches against the outcome from Phase0, not against the issue's ask
 
 ## Output
 
-Write `<HANDOFF>/01a-research-scout.json` (path from task instructions), run `hwo handoff check scout --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and fix every field its `hint` names, then present:
+Write `<HANDOFF>/01a-research-scout.json` (path from task instructions), run `hwo handoff check scout --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names, then present:
 
 ```json
 {
