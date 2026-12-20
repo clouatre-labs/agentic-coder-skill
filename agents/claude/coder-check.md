@@ -110,7 +110,7 @@ Capture URL, write to `04-validation.json` as `pr_url`, and rerun the handoff ch
 
 ## Output
 
-Write `<HANDOFF>/04-validation.json`, run `hwo handoff check check --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and fix every field its `hint` names, then present.
+Write `<HANDOFF>/04-validation.json`, run `hwo handoff check check --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names, then present.
 
 `retry_instructions` must be populated on `fail`: one actionable bullet per failing check, specific enough for BUILD to act without reading source (e.g. "test_handler_timeout: timed_out=true not set on timeout arm -- fix the timeout select branch in command runner handler").
 
