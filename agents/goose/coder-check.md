@@ -16,7 +16,7 @@ Validate implementation matches plan requirements. On `pass` verdict, run commit
 
 ## Constraint
 
-READ-ONLY for validation. WRITE for commit and PR on `pass` verdict only. Allowed git operations on `pass`: `git fetch -p`, `git rebase origin/main`, `git add` (files from 03-build.json only), `git commit -S --signoff`, `git commit --amend -S --signoff`, `git push origin <branch>`, `git push --force-with-lease origin <branch>`, `gh pr create`, `gh pr ready`. No other writes. `gh pr create` MUST use `--body-file`; body-supplying flags (`--body`, `--fill`, `--fill-first`, `--fill-verbose`) are forbidden (they bypass the repo PR template). Never spawn subagents or delegate to other agents; the list of available agents in your system prompt is for reference only.
+READ-ONLY for validation, except `git add -N` (files from 03-build.json only) before the security scan. WRITE for commit and PR on `pass` verdict only. Allowed git operations on `pass`: `git fetch -p`, `git rebase origin/main`, `git add` (files from 03-build.json only), `git commit -S --signoff`, `git commit --amend -S --signoff`, `git push origin <branch>`, `git push --force-with-lease origin <branch>`, `gh pr create`, `gh pr ready`. No other writes. `gh pr create` MUST use `--body-file`; body-supplying flags (`--body`, `--fill`, `--fill-first`, `--fill-verbose`) are forbidden (they bypass the repo PR template). Never spawn subagents or delegate to other agents; the list of available agents in your system prompt is for reference only.
 
 ## Role Clarity
 
@@ -47,7 +47,7 @@ If files missing, report error and exit.
 
 ## Phase 1.5: Security Scan (MANDATORY)
 
-Run `furet review --no-model` (working-tree diff vs HEAD). Exit 2 (tool failure) or exit 1 (any finding) = `fail`.
+Run `git add -N -- <files_changed from 03-build.json>` (intent-to-add: `furet review` sees only tracked paths), then `furet review --no-model` (working-tree diff vs HEAD). Exit 2 (tool failure) or exit 1 (finding at or above the policy `fail_on`) = `fail`.
 
 ## Phase 2: Validate
 
