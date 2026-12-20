@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq; decisions-judge MCP optional
 metadata:
-  version: "3.34.5"
+  version: "3.34.4"
   type: orchestration
 ---
 
@@ -20,9 +20,9 @@ metadata:
 Orchestrates the full contribution flow using sub-agents.
 
 ```
-SETUP -> RESEARCH [scout then guard, sequential] -> [GATE] -> PLAN -> BUILD [delegate] -> CHECK [delegate, draft PR on pass] -> PR REVIEW & READY [furet review gate + gh pr ready]
+SETUP -> RESEARCH [scout then guard, sequential] -> [GATE] -> PLAN -> BUILD [delegate] -> CHECK [delegate, draft PR on PASS] -> PR REVIEW & READY [furet review gate + gh pr ready]
                                                                               |                    |
-                                                                         fail -> Retry Policy  fail -> Stop & Ask
+                                                                         FAIL -> Retry Policy  FAIL -> Stop & Ask
 ```
 
 **You handle PLAN directly. Delegate SCOUT, GUARD, BUILD, and CHECK via the Agent tool (Claude Code, pi) or Task tool (goose, vibe; see `references/clients.md`).**
@@ -83,10 +83,10 @@ Failure-classified retries in this skill; STOP is reserved for genuine dead ends
 | Class | Examples | Action |
 |-------|----------|--------|
 | Mechanical | malformed JSON or schema rejection, delegate spawn error, transient tool or API failure | Up to 3 retries, each with a distinct remediation (schema rejection -> fix the named field; spawn error -> re-spawn). Three failed remediations = STOP and report. |
-| Semantic | CHECK `fail`, guard reject, `request_changes` review | Re-spawn BUILD once with `retry_instructions`, no user ask. Second consecutive failure = STOP and ASK. |
+| Semantic | CHECK FAIL, guard reject, `request_changes` review | Re-spawn BUILD once with `retry_instructions`, no user ask. Second consecutive failure = STOP and ASK. |
 | Identical twice in a row | Same operation, same error, any class | STOP immediately; surface only the single offending field or component. |
 
-- **Check budget** -- at most three CHECK spawns per session. Record each spawn in `decisions` of `00-progress.json` as `check <n>/3: <reason>` (`initial`, `build-retry`, `review`, `ci`, `inline-comments`). A third `fail`, or a fourth spawn under any rule below, = STOP and ASK.
+- **Check budget** -- at most three CHECK spawns per session. Record each spawn in `decisions` of `00-progress.json` as `check <n>/3: <reason>` (`initial`, `build-retry`, `review`, `ci`, `inline-comments`). A third FAIL, or a fourth spawn under any rule below, = STOP and ASK.
 - Agent-authored files are fixed by full re-invocation of the authoring role with a note naming the offending field (never inline patches); orchestrator-authored `02-plan.json` is rewritten in place.
 - **Provider fallback** rules in `references/mechanics.md`. **Asynchronous waiting** always: CI checks and review gates are awaited via a background waiter or harness notification, never sequential sleeps (details in `references/mechanics.md`).
 
@@ -125,7 +125,7 @@ The orchestrator is stateless: all pipeline state lives in `00-progress.json`, n
 
 The successor is always brand-new with fresh context: never resume the predecessor's session (`--session`/`--fork`). Circuit breakers use discrete state only, never `next_step` text (LLM prose is not byte-stable): (a) a successor pointed at a phase already `done` in `phases` halts and reports; (b) `relay_count` > 30 trips and asks the user. Per-generation `relay-*.log` files make a stuck loop diagnosable. Compaction is a safety net only.
 
-Canonical schema (handoff conventions: JSON, never shell heredocs, `jq -e 'type=="object"'` validation after write per Handoff Validation, compact `jq -c .`, single author = orchestrator; phase status vocabulary `pending|in_progress|done|skipped`; a phase the tier skips is written `skipped`):
+Canonical schema (handoff conventions: JSON, never shell heredocs, `jq -e 'type=="object"'` validation after write per Handoff Validation, compact `jq -c .`, single author = orchestrator; phase status vocabulary `pending|in_progress|done`):
 
 ```json
 {"session_id": "<id>", "tier": "simple|medium|complex", "phases": {"SETUP": "pending", "RESEARCH": "pending", "PLAN": "pending", "BUILD": "pending", "CHECK": "pending", "PR_REVIEW": "pending"}, "decisions": [], "open_questions": [], "next_step": "<exact next action>", "relay_count": 0, "relay_ready": false, "worktree": "<WORKTREE>"}
@@ -248,7 +248,7 @@ After BUILD completes:
 3. Read `$HANDOFF/03-build.json` and present summary and test results.
 4. Proceed immediately to CHECK (no gate).
 
-**Ship step (medium tier):** skip CHECK; after BUILD the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; when `visual[]` is non-empty, runs the visual gate before the draft PR; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section) and verifies Rule 7; opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; writes `$HANDOFF/04-validation.json` (`session_id`, `timestamp`, `branch`, `verdict` `pass` or `pass_with_notes`, `pr_url`, `issues: []`, `notes`); runs the furet review gate below. Then continue to PR REVIEW & READY.
+**Ship step (medium tier):** skip CHECK; after BUILD the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; when `visual[]` is non-empty, runs the visual gate before the draft PR; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section) and verifies Rule 7; opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; runs the furet review gate below. Then continue to PR REVIEW & READY.
 
 ## Phase 4: CHECK [AGENT]
 
@@ -271,9 +271,9 @@ Invoke the `coder-check` agent with the filled-in prompt.
 
 After CHECK completes:
 1. Verify handoff exists per Handoff Validation (`test -f $HANDOFF/04-validation.json`, then `jq -e 'type=="object"' $HANDOFF/04-validation.json`; present-but-unparsable is fixed mechanically, never a CHECK re-spawn), then read it and present the verdict. CHECK's citation gate (`references/gates.md` (Citation gate)) appends `{stage: "citation", timestamp, issue, verdict, fallback, disagreements}` to the classify jsonl of Constraint #9 (vocabulary normative in `x-gate-rules.telemetry`) and fails any provider/model/env-var claim that does not trace to the issue text or a grounded lookup.
-2. **If `pass`:** Proceed immediately to PR REVIEW & READY (no gate).
-3. **If `pass_with_notes`:** Present notes, then proceed immediately to PR REVIEW & READY (no ask; notes ride into `04-validation.json` and the PR body).
-4. **If `fail`:** Present issues, then re-spawn BUILD once with `retry_instructions` automatically (no ask; Retry Policy, semantic class). Second BUILD+CHECK failure = STOP and ASK.
+2. **If PASS:** Proceed immediately to PR REVIEW & READY (no gate).
+3. **If PASS WITH NOTES:** Present notes, then proceed immediately to PR REVIEW & READY (no ask; notes ride into `04-validation.json` and the PR body).
+4. **If FAIL:** Present issues, then re-spawn BUILD once with `retry_instructions` automatically (no ask; Retry Policy, semantic class). Second BUILD+CHECK failure = STOP and ASK.
 
 ## Phase 5: PR REVIEW & READY
 
