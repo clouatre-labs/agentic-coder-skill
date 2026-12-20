@@ -34,7 +34,8 @@ shell hooks, not compiled code.
   `scripts/sync-mirror.sh`; never edit them here, since the next sync overwrites them
 - The [`hwo`](https://github.com/clouatre-labs/hwo) CLI is an external dependency of
   the skill: sessions, handoff validation, tier classification and the gates run
-  through it (minimum version in the `compatibility` field of `skills/coder/SKILL.md`);
+  through it; the skill carries no version floor, and an outdated `hwo` fails at
+  setup with its own fix hint;
   its gates transit Cloudflare Workers AI (Clef) with `CLOUDFLARE_API_TOKEN` and
   `CLOUDFLARE_ACCOUNT_ID` from the shell env, never committed or written to handoffs
 
