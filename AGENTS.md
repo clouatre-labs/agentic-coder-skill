@@ -33,7 +33,8 @@ shell hooks, not compiled code.
   extension, `githooks/`) are synced from the maintainer's dotfiles by its
   `scripts/sync-mirror.sh`; never edit them here, since the next sync overwrites them
 - The [`hwo`](https://github.com/clouatre-labs/hwo) CLI is an external dependency of
-  the skill: sessions, handoff validation, tier classification and the gates run
+  the skill: sessions, handoff validation, binary tier classification
+  (`simple`/`full`, since skill 3.36.0) and the gates run
   through it; the skill carries no version floor, and an outdated `hwo` fails at
   setup with its own fix hint;
   its gates transit Cloudflare Workers AI (Clef) with `CLOUDFLARE_API_TOKEN` and

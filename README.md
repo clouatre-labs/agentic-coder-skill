@@ -57,7 +57,10 @@ the work across sessions.
 ## How it works
 
 [`skills/coder/SKILL.md`](skills/coder/SKILL.md) is the specification: tiers, phases,
-gates, handoffs, relay and constraints. [`skills/coder/references/`](skills/coder/references/)
+gates, handoffs, relay and constraints. Setup classifies each change as `simple`
+(inline implementation, no delegates) or `full` (the Scout/Guard/Build/Check
+pipeline), and `hwo gate tier` validates the classification before any delegate
+spawns. [`skills/coder/references/`](skills/coder/references/)
 holds the gate details, mechanics and per-harness notes. The
 [hwo spec](https://github.com/clouatre-labs/hwo/blob/main/docs/SPEC.md) covers the
 session storage, handoff schemas, gate outputs and decision log.
