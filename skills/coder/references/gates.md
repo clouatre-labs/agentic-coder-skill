@@ -1,4 +1,4 @@
-# Gates and plan schema (medium and complex tiers)
+# Gates and plan schema (full tier)
 
 Loaded from `SKILL.md`. hwo owns each gate's question, thresholds, fallback and log row; this file holds the plan schema and what the orchestrator does with each gate decision.
 
@@ -18,7 +18,7 @@ Loaded from `SKILL.md`. hwo owns each gate's question, thresholds, fallback and 
   "risks": ["Risk 1 (from guard analysis)", "Risk 2"],
   "external_facts": [{"kind": "provider", "value": "zai-coding", "source": "grounded"}],
   "tooling": {"language": "Rust|Python|TypeScript|etc", "test_command": "cargo test|pytest|bun test", "linter": "cargo clippy|ruff check|biome check", "formatter": "cargo fmt|ruff format|biome format"},
-  "complexity": "simple|medium|complex",
+  "complexity": "full",
   "line_budget": {"total_max": 500, "test_ratio_max": 1.5},
   "commit_message": "type(scope): subject (max 100 chars, derived from issue and scout/guard handoffs)",
   "recommended_approach": "Which approach, with reasoning from both scout and guard"
