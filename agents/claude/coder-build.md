@@ -78,17 +78,7 @@ bun run biome format . && bun run biome check . && bun test
 
 ## Output
 
-Write `<HANDOFF>/03-build.json` (path from task instructions), run `hwo handoff check build --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names, then present:
-
-```json
-{
-  "session_id": "<SESSION_ID from task instructions>",
-  "files_changed": ["path/to/file"],
-  "summary": "brief description",
-  "test_results": {"passed": 0, "failed": 0, "skipped": 0},
-  "lint_status": "clean|issues"
-}
-```
+Write `<HANDOFF>/03-build.json` (path from task instructions), run `hwo handoff check build --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema build` for the fields and their meaning before writing the handoff, then present a summary of the change.
 
 ## hwo judge (ad-hoc decisions only)
 

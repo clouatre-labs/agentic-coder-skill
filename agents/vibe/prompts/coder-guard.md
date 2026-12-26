@@ -58,33 +58,7 @@ BUILD must-dos/must-nots; tests only where regressions aren't caught by types/co
 
 ## Output
 
-Write `<HANDOFF>/01b-research-guard.json` (path from task instructions), run `hwo handoff check guard --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names, then present:
-
-```json
-{
-  "session_id": "<SESSION_ID from task instructions>",
-  "lens": "guard",
-  "scout_verification": [{"check": "...", "result": "..."}],
-  "risk_analysis": [
-    {
-      "approach_name": "...",
-      "risk_level": "low|medium|high",
-      "breaking_changes": false,
-      "blast_radius": "description",
-      "dependency_risk": "none|low|medium|high",
-      "test_gaps": ["missing test 1"],
-      "rollback_difficulty": "trivial|moderate|difficult",
-      "edge_cases": ["edge case 1"]
-    }
-  ],
-  "issue_risk": {"outcome_alternative": "<evidence-backed better mechanism or outcome the issue forecloses, or 'none found'>", "evidence": ["<file:line or ref>"]},
-  "safety_ranking": "safest to riskiest approach ranking, one line",
-  "implementation_constraints": ["must do X", "must not do Y"],
-  "guard_test_gaps": [{"function": "<production function or component>", "predicate": "one-line behavior description", "tag": "happy_path|edge_case"}],
-  "warnings": ["critical warning 1"],
-  "recommendation": "which approach and why"
-}
-```
+Write `<HANDOFF>/01b-research-guard.json` (path from task instructions), run `hwo handoff check guard --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema guard` for the fields and their meaning before writing the handoff, then present a summary of the findings.
 
 ## hwo judge (ad-hoc decisions only)
 

@@ -76,27 +76,7 @@ Generate approaches against the outcome from Phase0, not against the issue's ask
 
 ## Output
 
-Write `<HANDOFF>/01a-research-scout.json` (path from task instructions), run `hwo handoff check scout --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names, then present:
-
-```json
-{
-  "session_id": "<SESSION_ID from task instructions>",
-  "file_structure_summary": "one-paragraph description of the repo layout",
-  "lens": "scout",
-  "relevant_files": [{"path": "...", "line_range": "...", "role": "..."}],
-  "conventions": ["existing convention 1", "existing convention 2"],
-  "patterns": ["existing pattern 1"],
-  "existing_coverage": ["test_name_1: one-line behavior description"],
-  "premise": {
-    "need": {"verdict": "sound|diverges|falsified", "outcome": "<one-sentence outcome, distinct from the issue's mechanism>", "evidence": ["<file:line or issue ref>"], "consumer": "<who/what consumes or benefits; 'unstated' fails the check>"},
-    "now": {"verdict": "ready|blocked", "preconditions": ["<repo fact the issue assumes: verified or unverified>"]}
-  },
-  "approaches": [
-    {"name": "...", "description": "...", "pros": [], "cons": [], "complexity": "simple|medium|complex", "files_touched": 0}
-  ],
-  "recommendation": "which approach and why"
-}
-```
+Write `<HANDOFF>/01a-research-scout.json` (path from task instructions), run `hwo handoff check scout --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema scout` for the fields and their meaning before writing the handoff, then present a summary of the findings.
 
 ## hwo judge (ad-hoc decisions only)
 

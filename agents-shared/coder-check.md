@@ -51,10 +51,10 @@ If `git status --porcelain` empty but `origin/main..HEAD` has commits, validate 
 Checklist:
 
 - Planned files only; no unplanned changes, scope creep, secrets, or KISS violations
-- Citation gate: verify every path:line citation in the diff against the worktree (file exists at that path, content in range, symbol word-boundary match +/-2 lines); write `<HANDOFF>/claims.json` as `{"claims":[{"anchor":"path:line","claim":"...","verified":true}]}` (`anchor` relative to the worktree, `verified` your mechanical verdict), then run `hwo gate citation --claims <HANDOFF>/claims.json --session <SESSION_ID>`; its `verdict` is this check's status (exit 1 = `fail`: anchors and a re-verification step in `retry_instructions`; `disagreements` go to notes)
+- When added lines contain path:line citations, run the citation gate: verify every path:line citation in the diff against the worktree (file exists at that path, content in range, symbol word-boundary match +/-2 lines); write `<HANDOFF>/claims.json` as `{"claims":[{"anchor":"path:line","claim":"...","verified":true}]}` (`anchor` relative to the worktree, `verified` your mechanical verdict), then run `hwo gate citation --claims <HANDOFF>/claims.json --session <SESSION_ID>`; its `verdict` is this check's status (exit 1 = `fail`: anchors and a re-verification step in `retry_instructions`; `disagreements` go to notes); otherwise skip it and write no claims.json
 - Traceability gate: every provider/model/env-var reference traces to issue text or a grounded lookup per the grounding rule; extraction covers SDK string literals, URLs/endpoints (incl. interpolated), and `process.env.*` keys; untraceable = `fail`
 - Diff inspection: run `git diff <merge-base with the default branch>...HEAD` in the worktree (resolve the merge-base yourself) and read every removed or modified line BEFORE the rerun step below. Any deletion or weakening of an existing test assertion, test function, or assertion-bearing fixture is a `fail` unless the plan handoff or the issue explicitly justifies it. Deletions or weakenings of guards, validations, or error paths in non-test code are also `fail` when unjustified; when justified, the removal must be recorded in notes (verdict at best `pass_with_notes`), never silently absorbed. A deleted test still passes on rerun: only this inspection catches coverage regressions
-- Test results from 03-build.json pass
+- Rerun: run `tooling.test_command` and `tooling.linter` from 02-plan.json; any failure = `fail`.
 - `implementation_constraints` honored: 02-plan.json's list plus every `implementation_constraints`/`warnings` entry from `<HANDOFF>/01b-research-guard.json` verified citation-grade against the diff (the demanded mechanism, not a related one); unaddressed or weakened = `fail` naming the constraint; justified non-applicability = `pass_with_notes`
 - Behavior coverage: every `test_strategy.test_behaviors` entry from 02-plan.json is implemented by at least one new test, matched by {function, predicate, tag}; no test = `fail` (behavior coverage, not raw count)
 - Each new BUILD test (visible in `git diff`) must not strictly duplicate a `test_strategy.existing_coverage` entry from 02-plan.json; strict subset = `fail` with `retry_instructions` naming the redundant test and the existing test it duplicates
@@ -105,9 +105,7 @@ Write `<HANDOFF>/04-validation.json`, run `hwo handoff check check --session <SE
 
 `retry_instructions` must be populated on `fail`: one actionable bullet per failing check, specific enough for BUILD to act without reading source (e.g. "test_handler_timeout: timed_out=true not set on timeout arm -- fix the timeout select branch in command runner handler").
 
-```json
-{"session_id":"<SESSION_ID>","timestamp":"<ISO 8601>","branch":"<branch>","verdict":"pass|pass_with_notes|fail","pr_url":"<URL or null>","retry_instructions":"next-step instructions as one string","plan_requirements":["req1"],"checks":[{"name":"check","status":"PASS|FAIL","notes":""}],"constraints_verified":[{"constraint":"...","status":"PASS|FAIL","notes":""}],"security_summary":{"critical":0,"high":0,"medium":0,"low":0},"security_findings":[{"severity":"Critical|High|Medium|Low","pattern_id":"...","description":"...","file_path":"...","line_number":0}],"line_count":{"code_lines":0,"test_lines":0,"total_lines":0,"budget_total_max":0,"test_ratio":0.0,"budget_test_ratio_max":0.0,"status":"within_budget|over_budget|no_budget"},"issues":[],"notes":""}
-```
+Run `hwo handoff schema check` for the fields and their meaning before writing the handoff, then present the verdict.
 
 ## hwo judge (ad-hoc decisions only)
 
