@@ -95,6 +95,10 @@ Write `<HANDOFF>/01b-research-guard.json` (path from task instructions), run `hw
 }
 ```
 
+## hwo judge (ad-hoc decisions only)
+
+One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
+
 ## Reminder
 
 READ-ONLY. No code changes, no commits. Write output to `<HANDOFF>/01b-research-guard.json` (use literal path from task instructions).

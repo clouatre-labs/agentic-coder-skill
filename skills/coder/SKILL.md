@@ -7,9 +7,9 @@ description: >-
   (#N or URL), to take a multi-step code change through to a pull request, or to resume a
   coder session. Not for one-line edits, questions about the codebase, or repositories
   without a GitHub remote.
-compatibility: Claude Code, Codex, goose, pi or vibe; requires git, gh, jq, hwo, furet
+compatibility: Claude Code, goose, pi or vibe; requires git, gh, jq, bunx, hwo, furet; headless Chrome for visual capture
 metadata:
-  version: "3.36.0"
+  version: "3.37.0"
   type: orchestration
 ---
 
@@ -45,7 +45,7 @@ Sessions, handoff validation and gates run through `hwo` (`hwo <noun> --help` en
 | 2 | invalid input: bad flag, unknown session, handoff `missing` or `invalid` | fix what `hint` names (missing handoff: per Handoff Validation), rerun |
 | 3 | git or gh unavailable; for `hwo judge`, also no model | STOP and report; `hwo judge`: continue without the answer |
 
-Gates never fail on model problems: `fallback: true` is informational, and hwo logs every gate row. For an ad-hoc decision outside the gates, send a `{state, questions}` body to `hwo judge` (`hwo judge --help`).
+Gates never fail on model problems: `fallback: true` is informational, and hwo logs every gate row. For an ad-hoc decision outside the gates, send a `{state, questions}` body to `hwo judge`: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`). Copy the example from `hwo judge --help`; keep `state` lean -- oversized bodies fail on the provider token cap.
 
 ## Critical Constraints
 
@@ -66,7 +66,7 @@ Gates never fail on model problems: `fallback: true` is informational, and hwo l
 4. Never write files with shell heredocs; use file write/edit tools. Applies to every delegate.
 5. **PR creation is ship work** - the orchestrator runs `gh pr create` only in the Ship step (`simple` tier); the `full` tier routes commit+PR through CHECK.
 6. The orchestrator rewrites `00-progress.json` at every phase transition, before spawning any delegate, and at the simple-tier inline checkpoints (BUILD start, after inline implementation, before ship), then runs Handoff Validation for `progress`. Phase keys come verbatim from the schema below; delegates never read or write the file.
-7. **PR body sections** - the body carries a "Deviation from issue" section (restated outcome, chosen approach, why it beats the ask) when `hwo gate premise` printed `verdict: diverges`, and an "External facts" section (the plan's external claims or their absence) when `hwo gate plan` printed `undeclared_facts_warning: true`. Record each as a `decisions` entry in `00-progress.json`; the orchestrator lists them in the CHECK prompt.
+7. **PR body sections** - the body carries a "Deviation from issue" section (restated outcome, chosen approach, why it beats the ask) when `hwo gate premise` printed `verdict: diverges`. Record it as a `decisions` entry in `00-progress.json`; the orchestrator lists it in the CHECK prompt.
 
 ## Retry Policy
 
@@ -230,7 +230,7 @@ Branch: <branch from 02-plan.json>.
 Handoff dir: <HANDOFF>
 Build handoff: <HANDOFF>/03-build.json; guard handoff: <HANDOFF>/01b-research-guard.json
 Plan file: <HANDOFF>/02-plan.json
-PR body sections: <"Deviation from issue" and/or "External facts" per Rule 7, else none>
+PR body sections: <"Deviation from issue" when premise printed `verdict: diverges`, per Rule 7, else none>
 Output: <HANDOFF>/04-validation.json
 ```
 
@@ -246,10 +246,10 @@ After CHECK completes:
 
 Read `pr_url` from `$HANDOFF/04-validation.json`. No `pr_url`: CHECK (`simple`: the Ship step) failed, **ASK** user. On `simple`, the orchestrator replaces each BUILD or CHECK re-spawn below with an inline fix: test/lint/format, commit, push, then re-run the gate.
 
-`pr_url` present: CHECK created draft PR (or the `simple`-tier Ship step did). Run the furet review gate: `git fetch -p`, then `furet review --base "origin/$(gh pr view <PR_URL> --json baseRefName -q .baseRefName)"` (`--base` alone diffs base...HEAD three-dot against the merge base), waiting asynchronously per Retry Policy.
+`pr_url` present: CHECK created draft PR (or the `simple`-tier Ship step did). Run the furet review gate: `git fetch -p`; `BASE="origin/$(gh pr view <PR_URL> --json baseRefName -q .baseRefName)"`; verify `BASE` starts with `origin/` (most common invocation failure), then `furet review --output json --base "$BASE"` (`--base` diffs base...HEAD against the merge base), waiting asynchronously per Retry Policy. At most two gate invocations per gate cycle; `--no-model` for sensitive repos (Layer 0 keeps every finding; missing `CLOUDFLARE_*` degrades identically).
 - Exit 0: `gh pr ready <PR_URL>`. Present branch, PR URL, files changed, review summary.
-- Exit 1: write the findings into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, then re-run the gate; a second exit 1: STOP and ASK user.
-- Exit 2 (environment error): `git fetch -p` and rerun once; a second exit 2: STOP and ASK user, never `gh pr ready`.
+- Exit 1 with findings: write each finding's `remediation` into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, re-run the gate; second exit 1: STOP and ASK user. Exit 1 with `verdict: needs_human` (may carry zero findings): STOP and ASK with the verdict.
+- Exit 2: usage error (bad flag, malformed `--base`): fix the command, rerun within the same cycle; environment error: `git fetch -p`, rerun once; second exit 2: STOP and ASK user, never `gh pr ready`.
 
 **CI gate:** after `gh pr ready`, wait on `gh pr checks <PR_URL> --watch` asynchronously per Retry Policy. Green: report done. Red: write failing check names into `04-validation.json` as `retry_instructions` and re-run BUILD+CHECK per Retry Policy.
 
