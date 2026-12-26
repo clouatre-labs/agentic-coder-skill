@@ -1,0 +1,7 @@
+# zizmor ignore rules. Each rule names the audit and the exact files, with its reason.
+rules:
+  ref-version-mismatch:
+    ignore:
+    # The clouatre-labs/.github pin tracks `main`, so this audit fires each time main moves.
+    # Renovate updates the pin.
+    - ci.yml
