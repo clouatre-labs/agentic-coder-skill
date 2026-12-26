@@ -83,7 +83,7 @@ git log --show-signature -1  # Verify GPG + DCO
 git push origin <branch>
 ```
 
-Write `<HANDOFF>/pr-body.md` (literal handoff path) from the target repo's PR template if one exists (`.github/PULL_REQUEST_TEMPLATE*`), filling every section (Related Issues: `Closes #N`; Checklist: tick applicable boxes); otherwise use `## Summary` / `## Changes` / `## Test plan`. No hard line breaks inside sentences. When the task cites an issue `#N`, the body MUST contain `Closes #N` regardless of template presence; verify with `gh pr view --json body -q .body` (missing = `fail`). The PR body MUST also contain each section the task instructions list under `PR body sections:` (`## Deviation from issue`: restated outcome, chosen approach, why it beats the ask); missing section = `fail`. On `pass_with_notes`, append the validation notes to the PR body as a `## Notes` section.
+Write `<HANDOFF>/pr-body.md` (literal handoff path) from the PR template returned by `gh repo view --json pullRequestTemplates` (org defaults never appear in the worktree), filling every section; if it returns none, use `## Summary` / `## Changes` / `## Test Plan`. No hard line breaks inside sentences. When the task cites an issue `#N`, the body MUST contain `Closes #N` regardless of template presence; verify with `gh pr view --json body -q .body` (missing = `fail`). The PR body MUST also contain each section the task instructions list under `PR body sections:` (`## Deviation from issue`: restated outcome, chosen approach, why it beats the ask); missing section = `fail`. On `pass_with_notes`, append the validation notes to the PR body as a `## Notes` section.
 
 Verify the file was written before proceeding:
 

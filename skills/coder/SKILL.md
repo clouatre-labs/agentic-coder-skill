@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, goose, pi or vibe; requires git, gh, jq, bunx, hwo, furet; headless Chrome for visual capture
 metadata:
-  version: "3.37.0"
+  version: "3.37.1"
   type: orchestration
 ---
 
@@ -218,7 +218,7 @@ After BUILD completes:
 3. Read `$HANDOFF/03-build.json` and present summary and test results.
 4. Proceed immediately to CHECK (no gate).
 
-**Ship step (`simple` tier):** after inline implementation, the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; writes the PR body from `.github/PULL_REQUEST_TEMPLATE.md` when present (fill every section); commits (`git commit -S --signoff -m "<commit message>"`), pushes, and opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; writes `$HANDOFF/04-validation.json` (`session_id`, `timestamp`, `branch`, `verdict` `pass` or `pass_with_notes`, `pr_url`, `issues: []`, `notes`) and runs Handoff Validation for `check`. Then continue to PR REVIEW & READY.
+**Ship step (`simple` tier):** after inline implementation, the orchestrator runs `bunx markdownlint-cli2` on diffed `.md` files; writes the PR body from the template returned by `gh repo view --json pullRequestTemplates`, which includes org defaults (fill every section); commits (`git commit -S --signoff -m "<commit message>"`), pushes, and opens a draft PR (`gh pr create --draft`) on the branch from `02-plan.json`; writes `$HANDOFF/04-validation.json` (`session_id`, `timestamp`, `branch`, `verdict` `pass` or `pass_with_notes`, `pr_url`, `issues: []`, `notes`) and runs Handoff Validation for `check`. Then continue to PR REVIEW & READY.
 
 ## Phase 4: CHECK [AGENT]
 
