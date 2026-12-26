@@ -57,3 +57,7 @@ Automatic branch deletion removes the source branch immediately after merge, eli
 - [ ] CI: security scan, markdown lint passing
 - [ ] No secrets or credentials introduced
 - [ ] Documentation updated where needed
+
+## Issue and PR templates
+
+GitHub fills in the template when you open an issue or pull request in the browser. From the command line, run `gh repo view --json issueTemplates,pullRequestTemplates` first, because `--body` and `--body-file` apply no template. Templates are inherited from [clouatre-labs/.github](https://github.com/clouatre-labs/.github), so this repo has no copies.
