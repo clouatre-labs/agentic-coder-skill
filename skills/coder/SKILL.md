@@ -101,6 +101,8 @@ Write JSON compact to save tokens. Read with `jq -c .` for agent context, `jq .`
 
 **Handoff Validation:** after every handoff write, and after each delegate completes, run `hwo handoff check <stage> --session <SESSION_ID>` (stages `progress`, `scout`, `guard`, `plan`, `build`, `check`). Exit 2 `error: missing`: re-spawn the author once (mechanical class); missing twice = STOP. Exit 2 `error: invalid`: per Retry Policy, fix the field the `hint` names and rerun until it exits 0 (the hint names one field at a time).
 
+**Spawn prompts never list handoff fields** (all four delegates, re-spawns included): delegates follow the prompt over their agent file's schema, and a field list in the prompt makes the first `hwo handoff check` reject the write. Spawn prompts carry the template fields only.
+
 ## Relay
 
 The orchestrator is stateless: all pipeline state lives in `00-progress.json`, never in context.
@@ -127,7 +129,7 @@ Canonical schema (handoff conventions: JSON, never shell heredocs, Handoff Valid
 
 **Issue gate:** when the request cites an issue, confirm the issue URL's owner/repo matches this repo's `origin` (a bare `#N` resolves to it); mismatch: STOP and ask. Never work in a different repo unless the user explicitly names it.
 
-Create or resume the session. An outdated `hwo` fails here on its own (exit 2 with a hint naming the fix); there is no version floor in this skill. Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
+Create or resume the session. Requires `hwo` 0.4.0 or newer: older versions print an incomplete `hwo handoff schema` and skip required-field validation. An outdated `hwo` also fails the session gate on its own (exit 2 with a hint naming the fix). Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
 
 ```bash
 hwo session new --issue <N>            # one --issue per issue; issue-less task: --task "<task text>"
