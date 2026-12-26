@@ -40,7 +40,8 @@ Exit codes per `SKILL.md` (hwo). `fallback: true` means hwo applied its fallback
 
 | Command | Exit 0 | Exit 1 |
 |---------|--------|--------|
+| `hwo gate tier` (Constraint 2) | `confirm`/`demote`/`escalate` (all exit 0): follow the printed tier and continue; on `escalate`, record a `decisions` entry. Never re-spawn the gate | |
 | `hwo gate premise` | `proceed` or `soften`: continue; `verdict: diverges` requires Rule 7's "Deviation from issue" section; `disagreement: true`: surface the scout-judge disagreement at presentation | `stop`: STOP and ASK before PLAN with the scout evidence and a proposed restatement |
-| `hwo gate plan` | `proceed`; `undeclared_facts_warning: true` requires Rule 7's "External facts" section | `rework`: ground each `offending_facts` entry (issue text, scout handoff, or a grounded lookup), rewrite `02-plan.json` in place, rerun |
-| `hwo gate visual` | `pass`; with `fallback: true`, record `visual_gate: skipped-fallback` in `00-progress.json` decisions and note the skip in the PR body | `defect`: write the `flagged` pages into `retry_instructions`, re-spawn BUILD once per Retry Policy, rerun |
+| `hwo gate plan` | `proceed` | `rework`: ground each `offending_facts` entry (issue text, scout handoff, or a grounded lookup), rewrite `02-plan.json` in place, rerun |
+| `hwo gate visual` | `pass` | `defect`: write the `flagged` pages into `retry_instructions`, re-spawn BUILD once per Retry Policy, rerun |
 | `hwo gate citation` (CHECK) | `pass` or `pass_with_notes` | `fail` |

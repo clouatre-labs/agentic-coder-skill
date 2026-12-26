@@ -92,7 +92,7 @@ git log --show-signature -1  # Verify GPG + DCO
 git push origin <branch>
 ```
 
-Write `<HANDOFF>/pr-body.md` (literal handoff path) from the target repo's PR template if one exists (`.github/PULL_REQUEST_TEMPLATE*`), filling every section (Related Issues: `Closes #N`; Checklist: tick applicable boxes); otherwise use `## Summary` / `## Changes` / `## Test plan`. No hard line breaks inside sentences. The PR body MUST contain each section the task instructions list under `PR body sections:` (`## Deviation from issue`: restated outcome, chosen approach, why it beats the ask; `## External facts`: the plan's external claims or their absence); missing section = `fail`. On `pass_with_notes`, append the validation notes to the PR body as a `## Notes` section.
+Write `<HANDOFF>/pr-body.md` (literal handoff path) from the target repo's PR template if one exists (`.github/PULL_REQUEST_TEMPLATE*`), filling every section (Related Issues: `Closes #N`; Checklist: tick applicable boxes); otherwise use `## Summary` / `## Changes` / `## Test plan`. No hard line breaks inside sentences. When the task cites an issue `#N`, the body MUST contain `Closes #N` regardless of template presence; verify with `gh pr view --json body -q .body` (missing = `fail`). The PR body MUST also contain each section the task instructions list under `PR body sections:` (`## Deviation from issue`: restated outcome, chosen approach, why it beats the ask); missing section = `fail`. On `pass_with_notes`, append the validation notes to the PR body as a `## Notes` section.
 
 Verify the file was written before proceeding:
 
@@ -117,6 +117,10 @@ Write `<HANDOFF>/04-validation.json`, run `hwo handoff check check --session <SE
 ```json
 {"session_id":"<SESSION_ID>","timestamp":"<ISO 8601>","branch":"<branch>","verdict":"pass|pass_with_notes|fail","pr_url":"<URL or null>","retry_instructions":"next-step instructions as one string","plan_requirements":["req1"],"checks":[{"name":"check","status":"PASS|FAIL","notes":""}],"constraints_verified":[{"constraint":"...","status":"PASS|FAIL","notes":""}],"security_summary":{"critical":0,"high":0,"medium":0,"low":0},"security_findings":[{"severity":"Critical|High|Medium|Low","pattern_id":"...","description":"...","file_path":"...","line_number":0}],"line_count":{"code_lines":0,"test_lines":0,"total_lines":0,"budget_total_max":0,"test_ratio":0.0,"budget_test_ratio_max":0.0,"status":"within_budget|over_budget|no_budget"},"issues":[],"notes":""}
 ```
+
+## hwo judge (ad-hoc decisions only)
+
+One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
 
 ## Reminder
 
