@@ -56,7 +56,7 @@ Gates never fail on model problems: `fallback: true` is informational, and hwo l
 5. **Handoff missing = fatal** - STOP and report
 6. **Correctness verdicts belong to delegates** - never assess whether code, tests, or diffs are correct
 7. **Provider errors** - follow the Retry Policy's provider fallback; the model stays fixed and the work stays delegated
-8. **Third-party transit** - `hwo gate`, `hwo judge` and the furet review gate's Layer 1 call send issue text and handoff excerpts to Cloudflare Workers AI (Clef), a third-party service. Credentials (`CLOUDFLARE_*`) come from the shell env; never write them to files or handoffs.
+8. **Third-party transit** - `hwo gate` and `hwo judge` send issue text and handoff excerpts to Cloudflare Workers AI (Clef), a third-party service. Credentials (`CLOUDFLARE_*`) come from the shell env; never write them to files or handoffs.
 
 ## Rules (All Phases)
 
@@ -129,7 +129,7 @@ Canonical schema (handoff conventions: JSON, never shell heredocs, Handoff Valid
 
 **Issue gate:** when the request cites an issue, confirm the issue URL's owner/repo matches this repo's `origin` (a bare `#N` resolves to it); mismatch: STOP and ask. Never work in a different repo unless the user explicitly names it.
 
-Create or resume the session. Requires `hwo` 0.4.0 or newer: older versions print an incomplete `hwo handoff schema` and skip required-field validation. An outdated `hwo` also fails the session gate on its own (exit 2 with a hint naming the fix). Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
+Create or resume the session. Requires `hwo` 0.5.0 or newer: older versions print an incomplete `hwo handoff schema` and skip required-field validation. An outdated `hwo` also fails the session gate on its own (exit 2 with a hint naming the fix). Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
 
 ```bash
 hwo session new --issue <N>            # one --issue per issue; issue-less task: --task "<task text>"
@@ -248,7 +248,7 @@ After CHECK completes:
 
 Read `pr_url` from `$HANDOFF/04-validation.json`. No `pr_url`: CHECK (`simple`: the Ship step) failed, **ASK** user. On `simple`, the orchestrator replaces each BUILD or CHECK re-spawn below with an inline fix: test/lint/format, commit, push, then re-run the gate.
 
-`pr_url` present: CHECK created draft PR (or the `simple`-tier Ship step did). Run the furet review gate: `git fetch -p`; `BASE="origin/$(gh pr view <PR_URL> --json baseRefName -q .baseRefName)"`; verify `BASE` starts with `origin/` (most common invocation failure), then `furet review --output json --base "$BASE"` (`--base` diffs base...HEAD against the merge base), waiting asynchronously per Retry Policy. At most two gate invocations per gate cycle; `--no-model` for sensitive repos (Layer 0 keeps every finding; missing `CLOUDFLARE_*` degrades identically).
+`pr_url` present: CHECK created draft PR (or the `simple`-tier Ship step did). Run the furet review gate: `git fetch -p`; `BASE="origin/$(gh pr view <PR_URL> --json baseRefName -q .baseRefName)"`; verify `BASE` starts with `origin/` (most common invocation failure), then `furet review --no-model --output json --base "$BASE"` (`--base` diffs base...HEAD against the merge base), waiting asynchronously per Retry Policy. At most two gate invocations per gate cycle; `--no-model` keeps the run local: the advisory model layer never changes findings or the verdict.
 - Exit 0: `gh pr ready <PR_URL>`. Present branch, PR URL, files changed, review summary.
 - Exit 1 with findings: write each finding's `remediation` into `04-validation.json` as `retry_instructions`, re-spawn BUILD once per Retry Policy, re-run the gate; second exit 1: STOP and ASK user. Exit 1 with `verdict: needs_human` (may carry zero findings): STOP and ASK with the verdict.
 - Exit 2: usage error (bad flag, malformed `--base`): fix the command, rerun within the same cycle; environment error: `git fetch -p`, rerun once; second exit 2: STOP and ASK user, never `gh pr ready`.
