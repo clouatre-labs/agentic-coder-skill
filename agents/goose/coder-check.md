@@ -80,7 +80,6 @@ Checklist:
 ## Phase 3: Commit and PR (`pass` verdict only)
 
 ```bash
-git fetch -p && git rebase origin/main
 git branch --show-current  # must match branch from 02-plan.json; must not be main/master
 ```
 
@@ -91,6 +90,7 @@ Validate `commit_message` from `02-plan.json` (`type(scope): subject`, max 100 c
 ```bash
 git add <files_changed from 03-build.json -- list each file explicitly>
 git commit -S --signoff -m "<commit_message from 02-plan.json>"
+git fetch -p && git rebase origin/main  # after the commit: git refuses to rebase uncommitted changes
 git log --show-signature -1  # Verify GPG + DCO
 git push origin <branch>
 ```
@@ -113,11 +113,9 @@ Capture URL, write to `04-validation.json` as `pr_url`, and rerun the handoff ch
 
 ## Output
 
-Write `<HANDOFF>/04-validation.json`, run `hwo handoff check check --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names, then present.
+Run `hwo handoff schema check` for the fields and their meaning; `notes` and `retry_instructions` are each one string, not a list. Then write `<HANDOFF>/04-validation.json`, run `hwo handoff check check --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names, then present.
 
 `retry_instructions` must be populated on `fail`: one actionable bullet per failing check, specific enough for BUILD to act without reading source (e.g. "test_handler_timeout: timed_out=true not set on timeout arm -- fix the timeout select branch in command runner handler").
-
-Run `hwo handoff schema check` for the fields and their meaning before writing the handoff, then present the verdict.
 
 ## hwo judge (ad-hoc decisions only)
 
