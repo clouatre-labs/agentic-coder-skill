@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, goose, pi or vibe; requires git, gh, jq, bunx, hwo, furet; headless Chrome for visual capture
 metadata:
-  version: "3.37.1"
+  version: "3.38.0"
   type: orchestration
 ---
 
@@ -239,7 +239,7 @@ Output: <HANDOFF>/04-validation.json
 Invoke the `coder-check` agent with the filled-in prompt.
 
 After CHECK completes:
-1. Run Handoff Validation for `check`, then read it and present the verdict (CHECK folds its `hwo gate citation` verdict into it).
+1. Run Handoff Validation for `check`, then read it and present the verdict.
 2. **If `pass`:** Proceed immediately to PR REVIEW & READY (no gate).
 3. **If `pass_with_notes`:** Present notes, then proceed immediately to PR REVIEW & READY (no ask; notes ride into `04-validation.json` and the PR body).
 4. **If `fail`:** Present issues, then re-spawn BUILD once with `retry_instructions` automatically (no ask; Retry Policy, semantic class). Second BUILD+CHECK failure = STOP and ASK.
