@@ -142,12 +142,13 @@ text, or dates finer than the month.
 
 ## Regenerate
 
-*Code Snippet 1: Rebuild both aggregates and all figures; `--owners` takes the
-GitHub owners whose PRs may be queried.*
+*Code Snippet 1: Rebuild both aggregates and all figures with the stats scripts
+of commit `f051761`, which read the tiers these aggregates record; `--owners`
+takes the GitHub owners whose PRs may be queried.*
 
 ```bash
-scripts/coder-stats.sh > docs/evidence/coder-log-aggregate.json
-uv run python scripts/pi-coder-stats.py --owners <owner>[,<owner>] > docs/evidence/pi-coder-aggregate.json
+git show f051761:scripts/coder-stats.sh | bash > docs/evidence/coder-log-aggregate.json
+git show f051761:scripts/pi-coder-stats.py | uv run python - --owners <owner>[,<owner>] > docs/evidence/pi-coder-aggregate.json
 uv run --with matplotlib python figures/fig-session-cost.py
 uv run --with matplotlib python figures/fig-tier-agreement.py
 uv run --with matplotlib python figures/fig-judge-confidence.py

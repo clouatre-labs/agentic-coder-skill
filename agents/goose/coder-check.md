@@ -51,7 +51,7 @@ A missing plan or build handoff, or an empty diff, is a `fail`.
 
 ## Output
 
-Run `hwo handoff schema check` for the fields and their meaning. `verdict`, `notes` and `issues` are always required: `issues` is `[]` on a clean pass; `notes` and `retry_instructions` are strings. Write `<HANDOFF>/04-validation.json`, then run `hwo handoff check check --session <SESSION_ID>` (the Handoff dir's last path component) until it exits 0, fixing the field each `hint` names.
+Run `hwo handoff schema check` for the fields and their meaning. `verdict`, `notes` and `issues` are always required: `issues` is `[]` on a clean pass; `notes` and `retry_instructions` are strings. Write `<HANDOFF>/04-validation.json`, then run `hwo handoff validate check --session <SESSION_ID>` from the worktree (the Handoff dir's last path component) until it exits 0, fixing the field each `hint` names.
 
 On `fail`, add one `issues` entry per defect and `retry_instructions`: one actionable item per defect, naming file, line, what is wrong and what to do.
 
@@ -67,7 +67,7 @@ git push origin <branch>
 gh pr create --draft --title "<commit_message>" --body-file <HANDOFF>/pr-body.md
 ```
 
-Write `pr-body.md` first, from the template in `gh repo view --json pullRequestTemplates` (none: `## Summary`, `## Changes`, `## Test Plan`). Fill every section, no hard line breaks inside sentences; add `Closes #N` when the task cites an issue, each section listed under `PR body sections:`, and `## Notes` on `pass_with_notes`. Then write `pr_url` to `04-validation.json` and rerun the handoff check. If any step fails, rewrite `04-validation.json` with verdict `fail`, the command output in `retry_instructions` and no `pr_url`: `pass` means the PR exists.
+Write `pr-body.md` first, from the template in `gh repo view --json pullRequestTemplates` (none: `## Summary`, `## Changes`, `## Test Plan`). Fill every section, no hard line breaks inside sentences; add `Closes #N` when the task cites an issue, each section listed under `PR body sections:`, and `## Notes` on `pass_with_notes`. Then write `pr_url` to `04-validation.json` and rerun the handoff validation. If any step fails, rewrite `04-validation.json` with verdict `fail`, the command output in `retry_instructions` and no `pr_url`: `pass` means the PR exists.
 
 **Retry with an existing PR:** `git add` the listed files, `git commit --amend -S --signoff --no-edit`, `git push --force-with-lease origin <branch>`; skip `gh pr create`.
 

@@ -46,7 +46,7 @@ git branch --show-current && git status
 ```
 
 Branch: run `git checkout -B <branch from 02-plan.json>` before any work (per your task prompt).
-If 04-validation.json has `fail` verdict, address those issues first.
+If 04-validation.json has non-empty `retry_instructions`, address them first, whatever the verdict.
 
 ## Phase 2: Implement
 
@@ -61,7 +61,7 @@ If 04-validation.json has `fail` verdict, address those issues first.
 **Rust:**
 
 ```bash
-cargo fmt --check && cargo clippy --message-format=json-diagnostic-short -- -D warnings && cargo deny check advisories licenses; (set -o pipefail; cargo test 2>&1 | tail -60)
+cargo fmt --check && cargo clippy --message-format=json-diagnostic-short -- -D warnings && cargo deny check advisories licenses && (set -o pipefail; cargo test 2>&1 | tail -60)
 ```
 
 **Python:**
@@ -78,11 +78,11 @@ bun run biome format . && bun run biome check . && bun test
 
 ## Output
 
-Write `<HANDOFF>/03-build.json` (path from task instructions), run `hwo handoff check build --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema build` for the fields and their meaning before writing the handoff, then present a summary of the change.
+Write `<HANDOFF>/03-build.json` (path from task instructions), run `hwo handoff validate build --session <SESSION_ID>` from the worktree (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema build` for the fields and their meaning before writing the handoff, then present a summary of the change.
 
 ## hwo judge (ad-hoc decisions only)
 
-One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
+One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`, recommended for `noul`: `{"true": "...", "false": "..."}`, one concrete case per side). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
 
 ## Reminder
 
