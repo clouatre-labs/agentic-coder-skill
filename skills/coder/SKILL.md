@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, goose, pi or vibe; requires git, gh, jq, bunx, hwo, furet; headless Chrome for visual capture
 metadata:
-  version: "3.39.0"
+  version: "3.40.0"
   type: orchestration
 ---
 
@@ -32,7 +32,7 @@ This file is the routing spine. Read a reference when its trigger fires, once pe
 
 - `references/gates.md`, `full` tier only: before writing `02-plan.json` and before the first premise, plan or visual gate.
 - `references/mechanics.md`: on provider fallback, asynchronous waiting, detached relay (vibe, Claude Code, goose, headless pi), session listing, or manual worktree cleanup.
-- `references/clients.md`: when the harness is goose, vibe, or Claude Code (delegate spawn parameters and client relay notes).
+- `references/clients.md`: when the harness is goose, vibe, or Claude Code (delegate spawn parameters and client relay notes), and for multi-issue runs (nested delegation).
 
 ## hwo
 
@@ -124,6 +124,15 @@ Canonical schema (handoff conventions: JSON, never shell heredocs, Handoff Valid
 ```
 
 ---
+
+## Multi-issue runs
+
+Independent issues: the main session dispatches, it does not orchestrate.
+
+- One hwo session and one background `general-purpose` orchestrator per issue; spawn prompt = skill bootstrap (read SKILL.md, follow as orchestrator, delegate phases to `coder-*`). Nested delegation: Claude Code, pi (references/clients.md)
+- Orchestrator out of context: dispatcher spawns a successor reading `00-progress.json` (references/mechanics.md)
+- STOP-and-ASK surfaces through the dispatcher
+- goose/vibe: detached fallback (references/mechanics.md). Single-issue runs: unchanged
 
 ## Phase 0: SETUP
 

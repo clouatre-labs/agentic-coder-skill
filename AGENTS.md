@@ -60,7 +60,7 @@ shell hooks, not compiled code.
 - Add dependencies without justification in the PR description
 - Implement features not specified in the assigned issue
 - Modify files outside the scope of the assigned issue
-- Hand-edit generated agent files under `agents/pi/`, `agents/claude/`, or `agents/goose/`
+- Hand-edit generated agent files under `agents/pi/`, `agents/claude/`, `agents/goose/`, or `agents/vibe/`
 
 ## Issues and pull requests
 

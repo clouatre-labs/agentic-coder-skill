@@ -49,9 +49,11 @@ skill never merges on its own initiative:
 Fix issue 123 with coder skill.
 ```
 
-For several independent issues, ask for one coder stream per issue; each gets its own
-worktree, session and PR. For a wide range, ask the session to triage first and split
-the work across sessions.
+For several independent issues, name them all. On Claude Code and pi, the main session
+dispatches one background orchestrator per issue, each with its own worktree, session
+and PR, and relays their questions to you. On goose and vibe, each issue runs through the
+detached fallback in [`mechanics.md`](skills/coder/references/mechanics.md). Client
+requirements are in [`clients.md`](skills/coder/references/clients.md).
 
 ## How it works
 

@@ -1,6 +1,13 @@
-# Client notes (loaded from `SKILL.md` when the harness is goose, vibe, or Claude Code)
+# Client notes (loaded from `SKILL.md` when the harness is goose, vibe, or Claude Code, and for multi-issue runs)
 
-Under pi, this file is not needed: the `coder-relay` extension handles relay (see `SKILL.md`, Relay) and delegates are spawned through the Agent tool.
+Under pi, only Nested delegation applies: the `coder-relay` extension handles relay (see `SKILL.md`, Relay) and delegates are spawned through the Agent tool.
+
+## Nested delegation (multi-issue runs on Claude Code and pi)
+
+The per-issue `general-purpose` orchestrator runs at depth 1 and its `coder-*` delegates at depth 2, so the client must allow two levels.
+
+- **Claude Code:** allowed by default (three levels); `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` turns it off.
+- **pi (`pi-subagents` 0.27.0):** allowed by default for the built-in `general-purpose` agent. A custom `general-purpose.md` replaces it and needs `allowed_subagents: coder-scout, coder-guard, coder-build, coder-check` in its frontmatter. `maxSubagentDepth` must stay at 2 (default) or higher.
 
 ## goose
 
