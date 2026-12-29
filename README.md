@@ -27,8 +27,7 @@ and [The AI SDLC Governance Stack](https://clouatre.ca/posts/ai-sdlc-governance-
 ## Requirements
 
 The skill's `compatibility` field in [`skills/coder/SKILL.md`](skills/coder/SKILL.md)
-is the authoritative list of harnesses and tools; keep `hwo` current, since the skill
-carries no version floor and an outdated binary fails at setup with its own fix hint. The pipeline runs
+is the authoritative list of harnesses and tools; Phase 0 there names the required `hwo` release. The pipeline runs
 on the [`hwo`](https://github.com/clouatre-labs/hwo) CLI, which manages session
 worktrees, validates JSON handoffs and calls the decision gates:
 
@@ -81,6 +80,6 @@ session storage, handoff schemas, gate outputs and decision log.
 
 ## Contributing
 
-Runtime files (every path above except the stats scripts, figures and docs) are
+Runtime files (every path above except figures and docs), `README.md`, `AGENTS.md` and `docs/evidence/2026-10-pipeline-stats.md` are
 overwritten by each sync; propose changes to them as issues here. See
 [CONTRIBUTING.md](CONTRIBUTING.md).

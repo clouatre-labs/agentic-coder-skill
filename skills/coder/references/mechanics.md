@@ -39,6 +39,6 @@ Without a detached successor the old window stays open; close it once the succes
 
 ## Manual worktree GC (user-invoked only, never run as part of any phase)
 
-Run `hwo session list`, then `hwo session clean <id>` per merged session; it refuses (exit 1) a dirty or unmerged session unless `--force`, and `--purge` also deletes the session dir.
+Run `hwo session list`, then `hwo session delete <id>` per merged session; it refuses (exit 1) a dirty or unmerged session unless `--force`, and `--purge` also deletes the session dir.
 
 Own-session cleanup after a merged PR (branch and worktree of this session only) stays in `SKILL.md` Phase 5.

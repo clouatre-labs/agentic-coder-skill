@@ -67,11 +67,11 @@ BUILD must-dos/must-nots; tests only where regressions aren't caught by types/co
 
 ## Output
 
-Write `<HANDOFF>/01b-research-guard.json` (path from task instructions), run `hwo handoff check guard --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema guard` for the fields and their meaning before writing the handoff, then present a summary of the findings.
+Write `<HANDOFF>/01b-research-guard.json` (path from task instructions), run `hwo handoff validate guard --session <SESSION_ID>` from the worktree (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema guard` for the fields and their meaning before writing the handoff, then present a summary of the findings.
 
 ## hwo judge (ad-hoc decisions only)
 
-One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
+One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`, recommended for `noul`: `{"true": "...", "false": "..."}`, one concrete case per side). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
 
 ## Reminder
 

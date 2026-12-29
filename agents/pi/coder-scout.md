@@ -40,12 +40,12 @@ Researcher and proposal generator, not builder. Explore broadly, verify APIs, pr
 
 ## Phase0: Premise Check (before reading the issue's proposed mechanism)
 
-Two questions, evidence-backed. No evidence (file:line or issue ref) = no pass; `consumer: "unstated"` = NEED fails. Derive the outcome from repo evidence, not from the issue's wording.
+Two questions, evidence-backed. No evidence (file:line or issue ref) = no pass; `consumer: "unstated"` = NEED fails. Each `evidence` entry gives the location and what it shows (`src/cli.rs:40: --json is already parsed`), because the gate's model cannot open the file. Derive the outcome from repo evidence, not from the issue's wording.
 
 1. **NEED** -- state the outcome in one sentence BEFORE engaging the issue's proposed mechanism; identify who/what consumes or benefits from the change; verify the issue's factual claims against the codebase.
 2. **NOW** -- verify preconditions and cross-issue dependencies hold today (each: verified or unverified).
 
-Verdicts: `need.verdict` is `sound` (premise true, ask matches outcome), `diverges` (a materially better mechanism or outcome exists than the issue's ask), or `falsified` (premise contradicted by evidence); `now.verdict` is `ready` or `blocked` (precondition or dependency unmet).
+Verdicts: `need.verdict` is `sound` (premise true, ask matches outcome), `diverges` (a materially better mechanism or outcome exists than the issue's ask), or `falsified` (premise contradicted by evidence); `now.verdict` is `blocked` only when something outside this change must land first; a gap this change can fill is `ready`.
 
 ## Phase1: Repo Structure
 
@@ -75,11 +75,11 @@ Generate approaches against the outcome from Phase0, not against the issue's ask
 
 ## Output
 
-Write `<HANDOFF>/01a-research-scout.json` (path from task instructions), run `hwo handoff check scout --session <SESSION_ID>` (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema scout` for the fields and their meaning before writing the handoff, then present a summary of the findings.
+Write `<HANDOFF>/01a-research-scout.json` (path from task instructions), run `hwo handoff validate scout --session <SESSION_ID>` from the worktree (`<SESSION_ID>`: the Handoff dir's last path component) and rerun it until it exits 0, fixing the field each `hint` names. Run `hwo handoff schema scout` for the fields and their meaning before writing the handoff, then present a summary of the findings.
 
 ## hwo judge (ad-hoc decisions only)
 
-One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
+One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`, recommended for `noul`: `{"true": "...", "false": "..."}`, one concrete case per side). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
 
 ## Reminder
 

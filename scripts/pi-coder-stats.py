@@ -4,20 +4,20 @@ Emits a PII-free JSON aggregate: counts, costs, percentiles, and model names onl
 no session ids, paths, repository or owner names, or issue text.
 
 Usage:
-  uv run python scripts/pi-coder-stats.py [--owners OWNER,...] > docs/evidence/pi-coder-aggregate.json
+  uv run python scripts/pi-coder-stats.py [--owners OWNER,...]
 
 Scope: a coder session is a formal coder run: a pi session that invoked the coder
 skill (read coder/SKILL.md, or a user prompt naming the coder skill), spawned
 coder-* delegates or wrote coder handoffs, and ran the skill's mandatory tier
-classification (a tier recorded in handoffs or the transcript, an `hwo gate tier`
-call, or a pre-hwo judge call with a tier question). Handoffs are read from
-<repo>/.git/hwo/<id>/ and the pre-hwo <repo>/.git/coder-handoffs/<id>/. Invoking sessions that skipped classification (research,
-reviews, follow-ups, single-phase experiments) are reported as informal and
+classification (a `simple` or `full` tier recorded in handoffs or the
+transcript, or an `hwo gate tier` call). Handoffs are read from
+<repo>/.git/hwo/<id>/. Invoking sessions without one (research, reviews,
+follow-ups, single-phase experiments) are reported as informal and
 excluded, with their PRs. Its cost is the orchestrator's messages from
 the invocation onward plus every coder-* delegate it spawned, using pi's own
 per-message usage.cost.total. Tier per session: the highest tier in its handoff
 files, else the highest tier the orchestrator wrote in the transcript, else
-"not_saved" (judge called, result not persisted). Bounds:
+"not_saved" (`hwo gate tier` ran, no `simple` or `full` tier recorded). Bounds:
   lower = delegates only
   upper = delegates + the whole orchestrator session (includes interactive work
           before the invocation)
@@ -48,11 +48,11 @@ ROLE_MARKERS = {
 SKILL_PATH = "coder/SKILL.md"
 SKILL_MARKER = "## Phase 0: SETUP"
 SKILL_PROMPT = re.compile(r"\bcoder skill\b|skill:coder\b", re.IGNORECASE)
-SID = re.compile(r"(?:hwo|coder-handoffs)/(\d{10})")
+SID = re.compile(r"hwo/(\d{10})")
 PR_URL = re.compile(r"https://github\.com/([\w.-]+)/([\w.-]+)/pull/(\d+)")
-TIERS = ("simple", "medium", "complex")
-# tier as written by the orchestrator (02-plan.json, 00-progress.json, coder-log line)
-TIER_WRITE = re.compile(r'"(?:tier|complexity)"\s*:\s*"(simple|medium|complex)"')
+TIERS = ("simple", "full")
+# tier as written by the orchestrator (02-plan.json, 00-progress.json)
+TIER_WRITE = re.compile(r'"(?:tier|complexity)"\s*:\s*"(simple|full)"')
 
 
 def text_of(message):
@@ -126,10 +126,6 @@ def parse_session(path):
                             s["tiers"].update(TIER_WRITE.findall(value))
                     if "hwo gate tier" in call:
                         s["tier_judged"] = True
-                    if "judge" in (c.get("name") or "") and any(
-                        str(q).startswith("tier") for q in (args.get("questions") or {})
-                    ):
-                        s["tier_judged"] = True
                 usage = msg.get("usage") or {}
                 cost = (usage.get("cost") or {}).get("total") or 0.0
                 s["cost_all"] += cost
@@ -150,9 +146,7 @@ def load_json(path):
 def handoff_index(repos_root):
     """Map run id -> (tier, pr_url) from handoff files under repos_root."""
     index = {}
-    dirs = glob.glob(f"{repos_root}/*/*/.git/hwo/*/")
-    dirs += glob.glob(f"{repos_root}/*/*/.git/coder-handoffs/*/")
-    for d in sorted(dirs):
+    for d in sorted(glob.glob(f"{repos_root}/*/*/.git/hwo/*/")):
         tier, pr = "unknown", None
         for name, key in (("02-plan.json", "complexity"), ("00-progress.json", "tier")):
             try:

@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, goose, pi or vibe; requires git, gh, jq, bunx, hwo, furet; headless Chrome for visual capture
 metadata:
-  version: "3.38.0"
+  version: "3.39.0"
   type: orchestration
 ---
 
@@ -36,16 +36,16 @@ This file is the routing spine. Read a reference when its trigger fires, once pe
 
 ## hwo
 
-Sessions, handoff validation and gates run through `hwo` (`hwo <noun> --help` ends with a runnable example). Pass `--session <SESSION_ID>` to every call. Each call prints one JSON object on stdout; errors print `{error, hint}` on stderr. Exit codes, for every command:
+Sessions, handoff validation and gates run through `hwo` (`hwo <noun> --help` ends with a runnable example). Pass `--session <SESSION_ID>` to `gate` and `handoff validate`. Each call prints one JSON object on stdout; errors print `{error, hint}` on stderr. Exit codes, for every command:
 
 | Exit | Meaning | Action |
 |------|---------|--------|
 | 0 | ok, including every tier decision | continue with the printed fields |
-| 1 | gate decision (stop, rework, defect, fail) or refused `session clean` | act per the gate's rule (`references/gates.md` (Gates)) |
+| 1 | gate decision (stop, close, recheck, rework, defect) or refused `session delete` | act per the gate's rule (`references/gates.md` (Gates)) |
 | 2 | invalid input: bad flag, unknown session, handoff `missing` or `invalid` | fix what `hint` names (missing handoff: per Handoff Validation), rerun |
 | 3 | git or gh unavailable; for `hwo judge`, also no model | STOP and report; `hwo judge`: continue without the answer |
 
-Gates never fail on model problems: `fallback: true` is informational, and hwo logs every gate row. For an ad-hoc decision outside the gates, send a `{state, questions}` body to `hwo judge`: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`). Copy the example from `hwo judge --help`; keep `state` lean -- oversized bodies fail on the provider token cap.
+hwo logs every gate row. For an ad-hoc decision outside the gates, send a `{state, questions}` body to `hwo judge`: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`, recommended for `noul`: `{"true": "...", "false": "..."}`, one concrete case per side). Copy the example from `hwo judge --help`; keep `state` lean -- oversized bodies fail on the provider token cap.
 
 ## Critical Constraints
 
@@ -75,7 +75,7 @@ Failure-classified retries in this skill; STOP is reserved for genuine dead ends
 | Class | Examples | Action |
 |-------|----------|--------|
 | Mechanical | malformed JSON or schema rejection, delegate spawn error, transient tool or API failure | Up to 3 retries, each with a distinct remediation (schema rejection -> fix the named field; spawn error -> re-spawn). Three failed remediations = STOP and report. |
-| Semantic | CHECK `fail`, guard reject, `request_changes` review | Re-spawn BUILD once with `retry_instructions`, no user ask. Second consecutive failure = STOP and ASK. |
+| Semantic | CHECK `fail`, guard reject, `request_changes` review, premise `recheck` | Re-spawn BUILD once with `retry_instructions` (premise `recheck`: SCOUT once, per `references/gates.md` (Gates)), no user ask. Second consecutive failure or `recheck` = STOP and ASK. |
 | Identical twice in a row | Same operation, same error, any class | STOP immediately; surface only the single offending field or component. |
 
 - **Check budget** -- at most three CHECK spawns per session. Record each spawn in `decisions` of `00-progress.json` as `check <n>/3: <reason>` (`initial`, `build-retry`, `review`, `ci`, `inline-comments`). A third `fail`, or a fourth spawn under any rule below, = STOP and ASK.
@@ -84,7 +84,7 @@ Failure-classified retries in this skill; STOP is reserved for genuine dead ends
 
 ## Handoff Protocol
 
-All phases communicate via the session dir HANDOFF (`dir` from `hwo session new|resume`, `<git-common-dir>/hwo/<SESSION_ID>/`). It lives under the shared `.git` dir, so handoff data survives `git worktree remove`.
+All phases communicate via the session dir HANDOFF (`dir` from `hwo session create|resume`, `<git-common-dir>/hwo/<SESSION_ID>/`). It lives under the shared `.git` dir, so handoff data survives `git worktree remove`.
 
 | File | Written By | Read By |
 |------|-----------|---------|
@@ -99,9 +99,9 @@ Write JSON compact to save tokens. Read with `jq -c .` for agent context, `jq .`
 
 **No concurrent worktree edits:** while a delegate is running, the orchestrator does not edit the worktree; it waits for the delegate's completion (and its handoff file) before any further worktree operation.
 
-**Handoff Validation:** after every handoff write, and after each delegate completes, run `hwo handoff check <stage> --session <SESSION_ID>` (stages `progress`, `scout`, `guard`, `plan`, `build`, `check`). Exit 2 `error: missing`: re-spawn the author once (mechanical class); missing twice = STOP. Exit 2 `error: invalid`: per Retry Policy, fix the field the `hint` names and rerun until it exits 0 (the hint names one field at a time).
+**Handoff Validation:** after every handoff write, and after each delegate completes, run `hwo handoff validate <stage> --session <SESSION_ID>` (stages `progress`, `scout`, `guard`, `plan`, `build`, `check`). Exit 2 `error: missing`: re-spawn the author once (mechanical class); missing twice = STOP. Exit 2 `error: invalid`: per Retry Policy, fix the field the `hint` names and rerun until it exits 0 (the hint names one field at a time).
 
-**Spawn prompts never list handoff fields** (all four delegates, re-spawns included): delegates follow the prompt over their agent file's schema, and a field list in the prompt makes the first `hwo handoff check` reject the write. Spawn prompts carry the template fields only.
+**Spawn prompts never list handoff fields** (all four delegates, re-spawns included): delegates follow the prompt over their agent file's schema, and a field list in the prompt makes the first `hwo handoff validate` reject the write. Spawn prompts carry the template fields only, plus the one `recheck` instruction when SCOUT is re-spawned for it.
 
 ## Relay
 
@@ -129,10 +129,10 @@ Canonical schema (handoff conventions: JSON, never shell heredocs, Handoff Valid
 
 **Issue gate:** when the request cites an issue, confirm the issue URL's owner/repo matches this repo's `origin` (a bare `#N` resolves to it); mismatch: STOP and ask. Never work in a different repo unless the user explicitly names it.
 
-Create or resume the session. Requires `hwo` 0.5.0 or newer: older versions print an incomplete `hwo handoff schema` and skip required-field validation. An outdated `hwo` also fails the session gate on its own (exit 2 with a hint naming the fix). Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
+Create or resume the session. Requires `hwo` 0.8.0 or newer. Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
 
 ```bash
-hwo session new --issue <N>            # one --issue per issue; issue-less task: --task "<task text>"
+hwo session create --issue <N>         # one --issue per issue; issue-less task: --task "<task text>"
 hwo session resume <SESSION_ID>        # resume: reattaches worktree and branch as-is, never resets
 ```
 
@@ -258,7 +258,7 @@ Read `pr_url` from `$HANDOFF/04-validation.json`. No `pr_url`: CHECK (`simple`: 
 **Inline review comments:** after the review gate, fetch inline comments via `gh api repos/{owner}/{repo}/pulls/{n}/comments`. Delegate fixes (BUILD re-spawn per Retry Policy), then resolve each thread once fixed. Wait on gate completion asynchronously per Retry Policy.
 
 **Merge (explicit user request only):** follow the global merge rule. For multiple PRs, order by dependencies inferred from issue cross-references, PR bases, and handoff plans; after each merge, rebase dependents and re-run the CI gate.
-After the PR merges, clean up this session's own worktree and branch (never other sessions'): `hwo session clean <SESSION_ID>`; exit 1 (dirty or unmerged): report and stop, never `--force` without the user.
+After the PR merges, clean up this session's own worktree and branch (never other sessions'): `hwo session delete <SESSION_ID>`; exit 1 (dirty or unmerged): report and stop, never `--force` without the user.
 
 ## Tooling Reference
 

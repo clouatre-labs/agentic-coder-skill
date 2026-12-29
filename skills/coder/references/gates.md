@@ -32,15 +32,17 @@ The simple tier writes a minimal plan with `session_id`, `worktree`, `branch`, `
 - Strip rationale from `implementation_constraints` -- imperative verb + target only; move risk items phrased as requirements (must/must not) into it and remove them from `risks`.
 - Consolidate test behaviors: merge PLAN behaviors and `guard_test_gaps` into `test_behaviors[]` ({function, predicate, tag}); dedup by triple; drop triples already in `existing_coverage` and library primitive gaps; `existing_coverage` lists actual test names from scout's findings, or `["none found"]` -- never empty.
 - Set `commit_message` first, then set `branch` per the Branch derivation rule (it needs `commit_message`), and run `git checkout -B <branch>` in the worktree.
-- Curate `external_facts`: one entry `{kind: provider|model|env_var|api_surface, value, source: issue|grounded}` per externally-observable claim in scope; `source: issue` only when `value` appears verbatim in the issue text, otherwise `source: grounded` (SCOUT-grounded). Internal code symbols (e.g. `CachedModel.context_window`) are not external facts.
+- Curate `external_facts`: one entry `{kind: provider|model|env_var|api_surface, value, source: issue|grounded}` per externally-observable claim in scope. Internal code symbols (e.g. `CachedModel.context_window`) are not external facts.
 
 ## Gates
 
-Exit codes per `SKILL.md` (hwo). `fallback: true` means hwo applied its fallback rule without the model; it never stops a gate.
+Exit codes per `SKILL.md` (hwo). `fallback: true` means hwo applied its fallback rule without the model.
 
 | Command | Exit 0 | Exit 1 |
 |---------|--------|--------|
 | `hwo gate tier` (Constraint 2) | `confirm`/`demote`/`escalate` (all exit 0): follow the printed tier and continue; on `escalate`, record a `decisions` entry. Never re-spawn the gate | |
-| `hwo gate premise` | `proceed` or `soften`: continue; `verdict: diverges` requires Rule 7's "Deviation from issue" section; fully mechanical: no model call on `sound`/`diverges` and no `disagreement` output | `stop`: STOP and ASK before PLAN with the scout evidence and a proposed restatement |
+| `hwo gate premise` | `proceed`: continue; a printed `verdict: diverges` requires Rule 7's "Deviation from issue" section | `stop` (precondition unmet): end the run without a question and keep the session with `relay_ready` left `false`: write the unmet precondition as `next_step` in `00-progress.json` and report it; `hwo session resume <SESSION_ID>` picks it up later. `close` (nothing left to deliver): end the run and report the evidence, with the remaining phases `skipped` and `next_step` `COMPLETE` in `00-progress.json`; do not close the issue. `recheck` (undecided, or no model): re-spawn SCOUT once with one added instruction, settle whether work is left, then rerun the gate; a second `recheck` = STOP and ASK |
 | `hwo gate plan` | `proceed` | `rework`: ground each `offending_facts` entry (issue text, scout handoff, or a grounded lookup), rewrite `02-plan.json` in place, rerun |
 | `hwo gate visual` | `pass` | `defect`: write the `flagged` pages into `retry_instructions`, re-spawn BUILD once per Retry Policy, rerun |
+
+The premise gate calls Clef only for a `falsified` scout that is not `blocked`.
