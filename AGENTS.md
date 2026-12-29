@@ -24,9 +24,8 @@ shell hooks, not compiled code.
 - Treat all repositories as public; no secrets, API keys, credentials, or PII
 - Actions pinned to SHA (not tags); actionlint recommended for local workflow validation
 - Training data is stale: verify APIs and versions against installed packages or docs
-- PR labels use the repo's Conventional-Commit-aligned label set: `feature`,
-  `enhancement`, `bug`, `documentation`, `refactor`, `chore`, `ci`, `security`
-  (note `feature`, never the Conventional-Commit type `feat`)
+- Label each issue and PR with its Conventional Commits type (`feat`, `fix`, `docs`,
+  `chore`, `refactor`, `test`, `ci`, `perf`) plus any domain label
 - Agent files under `agents/` are generated from `tools/agents/` and `agents-shared/`;
   CI fails on drift (`scripts/generate-coder-agents.sh --check`)
 - Runtime files (skill, references, agents, `tools/agents/`, generator, hooks, relay
