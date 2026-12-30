@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, goose, pi or vibe; requires git, gh, jq, bunx, hwo, furet; headless Chrome for visual capture
 metadata:
-  version: "3.40.0"
+  version: "3.40.1"
   type: orchestration
 ---
 
@@ -75,7 +75,7 @@ Failure-classified retries in this skill; STOP is reserved for genuine dead ends
 | Class | Examples | Action |
 |-------|----------|--------|
 | Mechanical | malformed JSON or schema rejection, delegate spawn error, transient tool or API failure | Up to 3 retries, each with a distinct remediation (schema rejection -> fix the named field; spawn error -> re-spawn). Three failed remediations = STOP and report. |
-| Semantic | CHECK `fail`, guard reject, `request_changes` review, premise `recheck` | Re-spawn BUILD once with `retry_instructions` (premise `recheck`: SCOUT once, per `references/gates.md` (Gates)), no user ask. Second consecutive failure or `recheck` = STOP and ASK. |
+| Semantic | CHECK `fail`, guard reject, `request_changes` review, premise or visual `recheck` | Re-spawn BUILD once with `retry_instructions` (premise `recheck`: SCOUT once; visual `recheck`: rerun the gate once, per `references/gates.md` (Gates)), no user ask. Second consecutive failure or `recheck` = STOP and ASK. |
 | Identical twice in a row | Same operation, same error, any class | STOP immediately; surface only the single offending field or component. |
 
 - **Check budget** -- at most three CHECK spawns per session. Record each spawn in `decisions` of `00-progress.json` as `check <n>/3: <reason>` (`initial`, `build-retry`, `review`, `ci`, `inline-comments`). A third `fail`, or a fourth spawn under any rule below, = STOP and ASK.
