@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, goose, pi or vibe; requires git, gh, jq, bunx, hwo, furet; headless Chrome for visual capture
 metadata:
-  version: "3.40.1"
+  version: "3.40.2"
   type: orchestration
 ---
 

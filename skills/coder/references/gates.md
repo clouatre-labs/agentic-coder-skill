@@ -36,7 +36,7 @@ The simple tier writes a minimal plan with `session_id`, `worktree`, `branch`, `
 
 ## Gates
 
-Exit codes per `SKILL.md` (hwo). `fallback: true` means hwo applied its fallback rule without the model.
+Exit codes per `SKILL.md` (hwo). `fallback: true` means at least one model request gave no usable answer; `error` says why.
 
 | Command | Exit 0 | Exit 1 |
 |---------|--------|--------|
