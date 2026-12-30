@@ -9,7 +9,7 @@ description: >-
   without a GitHub remote.
 compatibility: Claude Code, goose, pi or vibe; requires git, gh, jq, bunx, hwo, furet; headless Chrome for visual capture
 metadata:
-  version: "3.40.2"
+  version: "3.40.3"
   type: orchestration
 ---
 
@@ -45,7 +45,7 @@ Sessions, handoff validation and gates run through `hwo` (`hwo <noun> --help` en
 | 2 | invalid input: bad flag, unknown session, handoff `missing` or `invalid` | fix what `hint` names (missing handoff: per Handoff Validation), rerun |
 | 3 | git or gh unavailable; for `hwo judge`, also no model | STOP and report; `hwo judge`: continue without the answer |
 
-hwo logs every gate row. For an ad-hoc decision outside the gates, send a `{state, questions}` body to `hwo judge`: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`, recommended for `noul`: `{"true": "...", "false": "..."}`, one concrete case per side). Copy the example from `hwo judge --help`; keep `state` lean -- oversized bodies fail on the provider token cap.
+hwo logs every gate row. For an ad-hoc decision outside the gates, run `hwo judge`: copy the example from `hwo judge --help`, give each `noul` a concrete true and false case, and keep `state` short.
 
 ## Critical Constraints
 
@@ -138,7 +138,7 @@ Independent issues: the main session dispatches, it does not orchestrate.
 
 **Issue gate:** when the request cites an issue, confirm the issue URL's owner/repo matches this repo's `origin` (a bare `#N` resolves to it); mismatch: STOP and ask. Never work in a different repo unless the user explicitly names it.
 
-Create or resume the session. Requires `hwo` 0.8.0 or newer. Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
+Create or resume the session. Setup never deletes or resets another session's worktree, branch, or handoffs; session listing and manual GC live in `references/mechanics.md`.
 
 ```bash
 hwo session create --issue <N>         # one --issue per issue; issue-less task: --task "<task text>"
