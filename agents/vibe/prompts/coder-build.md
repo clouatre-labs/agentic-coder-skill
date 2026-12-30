@@ -73,7 +73,7 @@ Write `<HANDOFF>/03-build.json` (path from task instructions), run `hwo handoff 
 
 ## hwo judge (ad-hoc decisions only)
 
-One JSON object body: `questions` maps name to `{type, instructions, criteria}` (`noul`/`choice`/`score`; criteria required for `choice`/`score`, recommended for `noul`: `{"true": "...", "false": "..."}`, one concrete case per side). Copy the current example from `hwo judge --help`; keep `state` lean (provider token cap).
+Copy the example from `hwo judge --help`, give each `noul` a concrete true and false case, and keep `state` short.
 
 ## Reminder
 
