@@ -9,7 +9,7 @@ The table below covers all committed configuration artifacts. Issue templates, P
 | Path | Purpose | Enforcement |
 |------|---------|-------------|
 | `AGENTS.md` | AI agent project context scaffold | repo |
-| `.github/CODEOWNERS` | Requires `@clouatre` review for changes to `.github/`; replace with your own account or team when adopting this template | repo |
+| `.github/CODEOWNERS` | Names no owner in this repo, which has one maintainer; add your account or team to require review of `.github/` | repo |
 | `.github/copilot-instructions.md` | Copilot-specific agent instructions and PR review checklist | repo |
 | `.github/renovate.json` | Automated dependency updates via Renovate | repo |
 | Issue and PR templates | Inherited from [clouatre-labs/.github](https://github.com/clouatre-labs/.github) | org |
@@ -87,11 +87,11 @@ jobs:
 *Code Snippet 1: `.github/workflows/security.yml` (full file). trufflehog and zizmor run as sequential steps in one job; the zizmor step is marked `if: always()` so it still runs and reports independently even if the trufflehog step fails.*
 
 ```
-.github/ @clouatre
+.github/ @your-org/your-team
 
 ```
 
-*Code Snippet 2: `.github/CODEOWNERS`. Replace `@clouatre` with your own account or team when adopting this template.*
+*Code Snippet 2: `.github/CODEOWNERS` for a repo with more than one maintainer. This repo names no owner.*
 
 ```json
 {
@@ -137,7 +137,7 @@ jobs:
 
 **Action allowlist.** Setting the repo to `selected` actions mode means only `actions/*`, `github/*`, and the named third-party patterns can be used in any workflow. A contributor who wants to add a new third-party action must update both the workflow file and the allowlist in the same PR, creating two review gates. Without the allowlist, adding an unreviewed action requires only a single workflow edit. `github_owned_actions: true` covers all `actions/*` and `github/*` namespaces without listing them individually.
 
-**CODEOWNERS scope: `.github/`.** Requiring `@clouatre` review for all files under `.github/` prevents a contributor from modifying workflow files, CODEOWNERS itself, or the renovate config without owner review. All files under `.github/` (including `.github/renovate.json`) are covered by a single CODEOWNERS entry.
+**CODEOWNERS scope: `.github/`.** This repo has one maintainer and names no owner. With several maintainers, requiring owner review for all files under `.github/` prevents a contributor from modifying workflow files, CODEOWNERS itself, or the renovate config without owner review. All files under `.github/` (including `.github/renovate.json`) are covered by a single CODEOWNERS entry.
 
 **`subject-case`, `body-max-line-length`, and `footer-leading-blank` disabled in `.commitlintrc.yml`.** `@commitlint/config-conventional` enforces lowercase commit subjects, a 100-character body line limit, and a blank line before the footer, but none of these rules are part of the Conventional Commits spec; all are opinions layered on top by the preset. Every automated tool in the ecosystem (Dependabot, Renovate, release-please, GitHub Copilot) generates sentence-case subjects (e.g. "Bump the actions group with 2 updates") and embeds full changelogs in commit bodies that routinely exceed 100 characters. `footer-leading-blank` is cosmetic and not in the spec. These three rules are disabled at severity 0 so bot-generated commits pass CI without whitelisting individual actors. All structural rules remain enforced: `type-enum`, `type-case`, `scope-case`, `header-max-length`, `body-leading-blank`, and `subject-full-stop`.
 
@@ -151,7 +151,7 @@ These steps replicate all controls to any new engagement repo under `github.com/
 
 1. Copy `.github/CODEOWNERS`, `.github/renovate.json`, `.github/workflows/security.yml`, `.github/workflows/scheduled-security-audit.yml` into the new repo. Add any additional third-party action patterns the new repo uses to the allowlist in step 4.
 
-2. Update the owner in `CODEOWNERS`. Replace `@clouatre` with your own GitHub account or team. **Critical:** Ensure that account or team has at least `Write` access to the derived repo. GitHub silently ignores code owners that lack write access, which would leave `.github/` unprotected. See `.github/CODEOWNERS` for the full comment block.
+2. With more than one maintainer, add an owner to `CODEOWNERS` (Code Snippet 2) and set `require_code_owner_review` to true. **Critical:** Ensure that account or team has at least `Write` access to the derived repo. GitHub silently ignores code owners that lack write access, which would leave `.github/` unprotected.
 
 3. Set default workflow permissions to read-only. This limits the blast radius of any compromised workflow step.
 
@@ -460,7 +460,7 @@ The API call to apply the repo-level setting is in Code Snippet 5.
 
 ### Control 6: Code Owner Review
 
-**Attack mitigated:** Unauthorized workflow modification. An attacker or compromised contributor with write access to the repo could edit `.github/workflows/` to add a secret exfiltration step, modify CODEOWNERS to remove the review requirement, or weaken zizmor's severity threshold to allow tag-pinned actions through. The CODEOWNERS file (Code Snippet 2) requires `@clouatre` approval for all changes under `.github/`, which now includes `.github/renovate.json`.  The admin bypass actor uses `bypass_mode: pull_request` so every merge goes through a PR and is logged in the audit trail.
+**Attack mitigated:** Unauthorized workflow modification. An attacker or compromised contributor with write access to the repo could edit `.github/workflows/` to add a secret exfiltration step, modify CODEOWNERS to remove the review requirement, or weaken zizmor's severity threshold to allow tag-pinned actions through. This control is off in this repo, which has one maintainer. Where it is on, the CODEOWNERS file (Code Snippet 2) requires the owner's approval for all changes under `.github/`, which now includes `.github/renovate.json`.  The admin bypass actor uses `bypass_mode: pull_request` so every merge goes through a PR and is logged in the audit trail.
 
 **Solo-maintainer note.** When `require_code_owner_review: true` and `required_approving_review_count: 0` are both set, GitHub requires the code owner's approval but does not count a self-approval from the PR author. On a single-owner repo, this means the owner cannot merge their own `.github/` PRs without invoking the Admin bypass. That is the intended escape hatch: the bypass is logged in the audit trail, making the exception visible. Adopters who have a team should set `required_approving_review_count: 1` in addition to `require_code_owner_review: true` to enforce a full second-eye review.
 
